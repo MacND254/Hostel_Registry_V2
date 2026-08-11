@@ -7,7 +7,7 @@ backend/node_modules/
 frontend/dist/
 frontend/build/
 desktop-admin/dist/
-backend/downloads/*.exe
+#backend/downloads/*.exe
 backend/downloads/*.blockmap
 backend/downloads/admin-desktop-manifest.json
 

@@ -7,6 +7,7 @@ const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
 const { Pool } = pg;
+const poolMax = Math.max(1, parseInt(process.env.DB_POOL_MAX || '10', 10) || 10);
 
 export const pool = new Pool(
   process.env.DATABASE_URL
@@ -16,7 +17,7 @@ export const pool = new Pool(
           process.env.DATABASE_URL.includes('sslmode=disable') || process.env.DATABASE_URL.includes('railway.internal')
             ? false
             : { rejectUnauthorized: false },
-        max: 10,
+        max: poolMax,
         idleTimeoutMillis: 30000,
         connectionTimeoutMillis: 10000,
       }
@@ -26,7 +27,7 @@ export const pool = new Pool(
         user: process.env.DB_USER || 'postgres',
         password: process.env.DB_PASSWORD || 'postgres',
         database: process.env.DB_NAME || 'hostel_registry',
-        max: 10,
+        max: poolMax,
         idleTimeoutMillis: 30000,
         connectionTimeoutMillis: 10000,
       }

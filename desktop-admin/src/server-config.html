@@ -73,11 +73,11 @@
   <body>
     <main>
       <h1>System URL</h1>
-      <p>Enter the web address of the Hostel Registry server this admin desktop app should use.</p>
+      <p>Enter the public Railway address for Hostel Registry. The desktop app uses this system's secure API; resident and admin data remain in the Railway database.</p>
       <form id="config-form">
         <label for="server-url">Hostel Registry URL</label>
-        <input id="server-url" type="url" placeholder="http://localhost:3000" required />
-        <button type="submit">Save and Open Admin App</button>
+        <input id="server-url" type="url" placeholder="https://your-hostel-registry.up.railway.app" required />
+        <button type="submit">Verify and Open Admin App</button>
         <div id="error" class="error"></div>
       </form>
     </main>
@@ -85,7 +85,7 @@
       const input = document.getElementById('server-url');
       const error = document.getElementById('error');
       window.hostelRegistryDesktop.getServerConfig().then((config) => {
-        input.value = config.serverUrl || 'http://localhost:3000';
+        input.value = config.configured ? config.serverUrl : '';
       });
       document.getElementById('config-form').addEventListener('submit', async (event) => {
         event.preventDefault();

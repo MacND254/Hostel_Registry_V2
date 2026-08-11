@@ -1,0 +1,13 @@
+.git
+.gitignore
+**/node_modules
+frontend/dist
+frontend/build
+desktop-admin/dist
+docs
+*.log
+npm-debug.log*
+.env
+.env.*
+postgres_data
+data

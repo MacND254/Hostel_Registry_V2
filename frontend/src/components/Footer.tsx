@@ -1,5 +1,5 @@
 import React from 'react';
-import { BRASS, BRASS_DIM, INK, PAPER } from './UI';
+import { BRASS, INK, PAPER } from './UI';
 import { Database, Download, MonitorDown, ShieldCheck } from 'lucide-react';
 import { api } from '../api/client';
 import { useAuth } from '../context/AuthContext';
@@ -17,38 +17,7 @@ export const Footer: React.FC = () => {
       }}
       className="mt-auto py-6 px-4 md:px-6"
     >
-      <div className="max-w-6xl mx-auto space-y-5 text-xs">
-        {canDownloadDesktop && (
-          <div
-            className="flex flex-col gap-3 border p-4 sm:flex-row sm:items-center sm:justify-between"
-            style={{
-              borderColor: BRASS_DIM,
-              background: 'rgba(216, 204, 169, 0.06)',
-            }}
-          >
-            <div className="flex items-start gap-3">
-              <div className="rounded-sm p-2" style={{ background: 'rgba(176,129,46,0.14)', color: BRASS }}>
-                <MonitorDown size={20} />
-              </div>
-              <div>
-                <h3 style={{ fontFamily: 'Georgia, serif', color: PAPER }} className="font-bold">
-                  Admin Desktop Application
-                </h3>
-                <p className="mt-1 text-xs leading-5 text-slate-300">
-                  Install the standalone admin app for desktop-only management access. The installer is protected and requires an admin session.
-                </p>
-              </div>
-            </div>
-            <a
-              href={api.getAdminDesktopDownloadUrl()}
-              className="inline-flex shrink-0 items-center justify-center gap-2 rounded-sm px-3 py-2 text-xs font-bold transition hover:opacity-90"
-              style={{ background: BRASS, color: INK }}
-            >
-              <Download size={15} /> Download Installer
-            </a>
-          </div>
-        )}
-
+      <div className="max-w-6xl mx-auto text-xs">
         <div className="flex flex-col sm:flex-row items-center justify-between gap-4">
           <div className="flex items-center gap-2">
             <div
@@ -63,6 +32,17 @@ export const Footer: React.FC = () => {
           </div>
 
           <div className="flex items-center gap-4 flex-wrap justify-center text-[11px]">
+            {canDownloadDesktop && (
+              <a
+                href={api.getAdminDesktopDownloadUrl()}
+                aria-label="Download the Hostel Registry admin desktop application"
+                title="Download admin desktop application"
+                className="inline-flex items-center gap-1 rounded-sm px-2 py-1 font-semibold transition hover:opacity-90"
+                style={{ background: BRASS, color: INK }}
+              >
+                <MonitorDown size={13} /> Admin desktop <Download size={12} />
+              </a>
+            )}
             <span className="flex items-center gap-1">
               <ShieldCheck size={13} style={{ color: BRASS }} /> RBAC Admin Enabled
             </span>

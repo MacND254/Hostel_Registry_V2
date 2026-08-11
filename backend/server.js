@@ -11,11 +11,17 @@ import { seedDatabase } from './seed.js';
 
 const app = express();
 const PORT = process.env.PORT || 5000;
-const JWT_SECRET = process.env.JWT_SECRET || 'hostel_registry_secret_key_2026';
+const DEFAULT_JWT_SECRET = 'hostel_registry_secret_key_2026';
+const JWT_SECRET = process.env.JWT_SECRET || DEFAULT_JWT_SECRET;
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
+const FRONTEND_DIST_DIR = process.env.FRONTEND_DIST_DIR || path.join(__dirname, '..', 'frontend', 'dist');
 const ADMIN_DESKTOP_INSTALLER_PATH =
   process.env.ADMIN_DESKTOP_INSTALLER_PATH ||
   path.join(__dirname, 'downloads', 'Hostel Registry Admin Setup.exe');
+const ADMIN_DESKTOP_INSTALLER_URL = String(process.env.ADMIN_DESKTOP_INSTALLER_URL || '').trim();
+
+app.disable('x-powered-by');
+app.set('trust proxy', 1);
 
 app.use(cors({ origin: true, credentials: true }));
 app.use(express.json());
@@ -915,8 +921,9 @@ function requireRoles(allowedRoles) {
 
 app.get('/api/admin-desktop/info', authenticateToken, requireRoles(['super_admin', 'admin']), async (req, res) => {
   try {
-    const available = fs.existsSync(ADMIN_DESKTOP_INSTALLER_PATH);
-    const stats = available ? fs.statSync(ADMIN_DESKTOP_INSTALLER_PATH) : null;
+    const bundledInstallerAvailable = fs.existsSync(ADMIN_DESKTOP_INSTALLER_PATH);
+    const available = bundledInstallerAvailable || Boolean(ADMIN_DESKTOP_INSTALLER_URL);
+    const stats = bundledInstallerAvailable ? fs.statSync(ADMIN_DESKTOP_INSTALLER_PATH) : null;
     res.json({
       available,
       filename: 'Hostel Registry Admin Setup.exe',
@@ -931,14 +938,21 @@ app.get('/api/admin-desktop/info', authenticateToken, requireRoles(['super_admin
 
 app.get('/api/admin-desktop/download', authenticateToken, requireRoles(['super_admin', 'admin']), async (req, res) => {
   try {
-    if (!fs.existsSync(ADMIN_DESKTOP_INSTALLER_PATH)) {
-      return res.status(404).json({
-        error: 'Admin desktop installer is not available yet. Build it from desktop-admin and copy it into backend/downloads.',
-      });
+    if (fs.existsSync(ADMIN_DESKTOP_INSTALLER_PATH)) {
+      await logAudit(req, 'DOWNLOAD_ADMIN_DESKTOP', 'Downloaded Hostel Registry admin desktop installer');
+      return res.download(ADMIN_DESKTOP_INSTALLER_PATH, 'Hostel Registry Admin Setup.exe');
     }
 
-    await logAudit(req, 'DOWNLOAD_ADMIN_DESKTOP', 'Downloaded Hostel Registry admin desktop installer');
-    res.download(ADMIN_DESKTOP_INSTALLER_PATH, 'Hostel Registry Admin Setup.exe');
+    if (ADMIN_DESKTOP_INSTALLER_URL) {
+      await logAudit(req, 'DOWNLOAD_ADMIN_DESKTOP', 'Opened configured Hostel Registry admin desktop installer URL');
+      return res.redirect(302, ADMIN_DESKTOP_INSTALLER_URL);
+    }
+
+    if (!fs.existsSync(ADMIN_DESKTOP_INSTALLER_PATH)) {
+      return res.status(404).json({
+        error: 'Admin desktop installer is not available yet. Build it from desktop-admin and copy it into backend/downloads, or configure ADMIN_DESKTOP_INSTALLER_URL.',
+      });
+    }
   } catch (err) {
     console.error('Admin desktop download error:', err);
     if (!res.headersSent) res.status(500).json({ error: 'Failed to download admin desktop installer' });
@@ -2019,11 +2033,41 @@ app.get('/api/audit-logs', authenticateToken, requireRoles(['super_admin', 'admi
 // Start Server
 async function start() {
   try {
+    if (process.env.NODE_ENV === 'production' && JWT_SECRET === DEFAULT_JWT_SECRET) {
+      throw new Error('JWT_SECRET must be set to a strong, unique value in production.');
+    }
+
     await waitForDb(15, 3000);
     await seedDatabase();
-    app.listen(PORT, () => {
-      console.log(`Backend API server running on port ${PORT}`);
+
+    const indexFile = path.join(FRONTEND_DIST_DIR, 'index.html');
+    if (fs.existsSync(indexFile)) {
+      app.use(express.static(FRONTEND_DIST_DIR, { index: false, maxAge: '1y', immutable: true }));
+      app.get('*', (req, res, next) => {
+        if (req.path.startsWith('/api/') || path.extname(req.path)) return next();
+        res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate');
+        return res.sendFile(indexFile);
+      });
+      console.log(`Serving frontend assets from ${FRONTEND_DIST_DIR}`);
+    } else {
+      console.warn(`Frontend assets not found at ${FRONTEND_DIST_DIR}; API-only mode enabled.`);
+    }
+
+    const server = app.listen(PORT, '::', () => {
+      console.log(`Hostel Registry is listening on port ${PORT}`);
     });
+
+    const shutdown = (signal) => {
+      console.log(`${signal} received. Closing server and database connections...`);
+      server.close(async (error) => {
+        await pool.end().catch(() => undefined);
+        process.exit(error ? 1 : 0);
+      });
+      setTimeout(() => process.exit(1), 10000).unref();
+    };
+
+    process.once('SIGTERM', () => shutdown('SIGTERM'));
+    process.once('SIGINT', () => shutdown('SIGINT'));
   } catch (err) {
     console.error('Failed to start server:', err);
     process.exit(1);

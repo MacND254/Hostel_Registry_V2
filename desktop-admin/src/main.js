@@ -22,10 +22,13 @@ function normalizeServerUrl(value) {
 function readConfig() {
   try {
     const parsed = JSON.parse(fs.readFileSync(configPath(), 'utf8'));
-    return { serverUrl: normalizeServerUrl(parsed.serverUrl || DEFAULT_SERVER_URL) };
+    if (parsed.serverUrl) {
+      return { serverUrl: normalizeServerUrl(parsed.serverUrl), configured: true };
+    }
   } catch {
-    return { serverUrl: normalizeServerUrl(DEFAULT_SERVER_URL) };
+    // The first launch has no saved server configuration yet.
   }
+  return { serverUrl: normalizeServerUrl(DEFAULT_SERVER_URL), configured: false };
 }
 
 function writeConfig(config) {
@@ -38,6 +41,30 @@ function adminDesktopUrl() {
   const url = new URL(serverUrl);
   url.searchParams.set('adminDesktop', '1');
   return url.toString();
+}
+
+async function verifyServerUrl(value) {
+  const serverUrl = normalizeServerUrl(value);
+  const healthUrl = new URL(serverUrl);
+  healthUrl.pathname = `${healthUrl.pathname.replace(/\/$/, '')}/api/health`;
+
+  let response;
+  try {
+    response = await fetch(healthUrl, { signal: AbortSignal.timeout(10000) });
+  } catch {
+    throw new Error('Could not reach the Hostel Registry server. Check the Railway URL and try again.');
+  }
+
+  if (!response.ok) {
+    throw new Error('The address responded, but the Hostel Registry API health check did not succeed.');
+  }
+
+  const health = await response.json().catch(() => ({}));
+  if (health.status !== 'ok' || health.db !== 'connected') {
+    throw new Error('The Hostel Registry server is online, but its database is not ready yet.');
+  }
+
+  return { serverUrl, health };
 }
 
 function sameOrigin(targetUrl) {
@@ -79,7 +106,12 @@ function createMainWindow() {
     return { action: 'deny' };
   });
 
-  mainWindow.loadURL(adminDesktopUrl());
+  const config = readConfig();
+  if (config.configured) {
+    mainWindow.loadURL(adminDesktopUrl());
+  } else {
+    mainWindow.loadFile(path.join(__dirname, 'server-config.html'));
+  }
 }
 
 function createConfigWindow() {
@@ -114,7 +146,15 @@ function buildMenu() {
     {
       label: 'Hostel Registry',
       submenu: [
-        { label: 'Reload', accelerator: 'CmdOrCtrl+R', click: () => mainWindow?.loadURL(adminDesktopUrl()) },
+        {
+          label: 'Reload',
+          accelerator: 'CmdOrCtrl+R',
+          click: () => {
+            const config = readConfig();
+            if (config.configured) mainWindow?.loadURL(adminDesktopUrl());
+            else mainWindow?.loadFile(path.join(__dirname, 'server-config.html'));
+          },
+        },
         { label: 'Configure System URL', click: createConfigWindow },
         { type: 'separator' },
         { role: 'quit' },
@@ -124,8 +164,9 @@ function buildMenu() {
 }
 
 ipcMain.handle('server-config:get', () => readConfig());
-ipcMain.handle('server-config:save', (_event, value) => {
-  const serverUrl = normalizeServerUrl(value);
+ipcMain.handle('server-config:verify', async (_event, value) => verifyServerUrl(value));
+ipcMain.handle('server-config:save', async (_event, value) => {
+  const { serverUrl } = await verifyServerUrl(value);
   writeConfig({ serverUrl });
   mainWindow?.loadURL(adminDesktopUrl());
   configWindow?.close();
