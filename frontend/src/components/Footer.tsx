@@ -32,6 +32,19 @@ export const Footer: React.FC = () => {
           </div>
 
           <div className="flex items-center gap-4 flex-wrap justify-center text-[11px]">
+            <span className="flex items-center gap-1">
+              <ShieldCheck size={13} style={{ color: BRASS }} /> RBAC Admin Enabled
+            </span>
+            <span className="flex items-center gap-1">
+              <Database size={13} style={{ color: BRASS }} /> PostgreSQL v15
+            </span>
+            <span className="opacity-75">v1.2 Production</span>
+          </div>
+
+          <div className="flex flex-wrap items-center justify-center gap-x-3 gap-y-2 text-[11px] sm:justify-end">
+            <div className="text-center opacity-75 sm:text-right">
+              &copy; {new Date().getFullYear()} Hostel Registry. All rights reserved.
+            </div>
             {canDownloadDesktop && (
               <a
                 href={api.getAdminDesktopDownloadUrl()}
@@ -43,17 +56,6 @@ export const Footer: React.FC = () => {
                 <MonitorDown size={13} /> Admin desktop <Download size={12} />
               </a>
             )}
-            <span className="flex items-center gap-1">
-              <ShieldCheck size={13} style={{ color: BRASS }} /> RBAC Admin Enabled
-            </span>
-            <span className="flex items-center gap-1">
-              <Database size={13} style={{ color: BRASS }} /> PostgreSQL v15
-            </span>
-            <span className="opacity-75">v1.2 Production</span>
-          </div>
-
-          <div className="text-[11px] text-center sm:text-right opacity-75">
-            &copy; {new Date().getFullYear()} Hostel Registry. All rights reserved.
           </div>
         </div>
       </div>
