@@ -1,0 +1,43 @@
+{
+  "name": "hostel-registry-admin-desktop",
+  "version": "1.0.0",
+  "description": "Standalone admin desktop application for Hostel Registry.",
+  "main": "src/main.js",
+  "author": "Hostel Registry",
+  "license": "UNLICENSED",
+  "private": true,
+  "scripts": {
+    "start": "electron .",
+    "dist": "electron-builder --win nsis && node scripts/copy-installer.js",
+    "pack": "electron-builder --dir"
+  },
+  "devDependencies": {
+    "electron": "^32.3.3",
+    "electron-builder": "^25.1.8"
+  },
+  "build": {
+    "appId": "com.hostelregistry.admin",
+    "productName": "Hostel Registry Admin",
+    "artifactName": "Hostel Registry Admin Setup.${ext}",
+    "directories": {
+      "output": "dist"
+    },
+    "files": [
+      "src/**/*",
+      "package.json"
+    ],
+    "win": {
+      "target": [
+        "nsis"
+      ]
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "Hostel Registry Admin"
+    }
+  }
+}

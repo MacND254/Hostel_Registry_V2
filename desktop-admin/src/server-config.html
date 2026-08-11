@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Configure Hostel Registry Server</title>
+    <style>
+      :root {
+        color-scheme: dark;
+        --ink: #1c2b39;
+        --paper: #f6f1e4;
+        --brass: #b0812e;
+        --line: #d8cca9;
+      }
+      body {
+        margin: 0;
+        min-height: 100vh;
+        display: grid;
+        place-items: center;
+        background: var(--ink);
+        color: var(--paper);
+        font-family: "Segoe UI", system-ui, sans-serif;
+      }
+      main {
+        width: min(420px, calc(100vw - 32px));
+      }
+      h1 {
+        margin: 0 0 8px;
+        font-family: Georgia, serif;
+        font-size: 22px;
+      }
+      p {
+        margin: 0 0 20px;
+        color: #d8cca9;
+        font-size: 13px;
+        line-height: 1.6;
+      }
+      label {
+        display: block;
+        font-size: 12px;
+        font-weight: 700;
+        margin-bottom: 8px;
+      }
+      input {
+        width: 100%;
+        box-sizing: border-box;
+        border: 1px solid var(--line);
+        background: #fffdf7;
+        color: #1c2b39;
+        padding: 11px 12px;
+        border-radius: 2px;
+        font-size: 14px;
+      }
+      button {
+        margin-top: 14px;
+        width: 100%;
+        border: 0;
+        border-radius: 2px;
+        background: var(--brass);
+        color: var(--ink);
+        padding: 12px;
+        font-weight: 800;
+        cursor: pointer;
+      }
+      .error {
+        min-height: 20px;
+        margin-top: 10px;
+        color: #fca5a5;
+        font-size: 12px;
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <h1>System URL</h1>
+      <p>Enter the web address of the Hostel Registry server this admin desktop app should use.</p>
+      <form id="config-form">
+        <label for="server-url">Hostel Registry URL</label>
+        <input id="server-url" type="url" placeholder="http://localhost:3000" required />
+        <button type="submit">Save and Open Admin App</button>
+        <div id="error" class="error"></div>
+      </form>
+    </main>
+    <script>
+      const input = document.getElementById('server-url');
+      const error = document.getElementById('error');
+      window.hostelRegistryDesktop.getServerConfig().then((config) => {
+        input.value = config.serverUrl || 'http://localhost:3000';
+      });
+      document.getElementById('config-form').addEventListener('submit', async (event) => {
+        event.preventDefault();
+        error.textContent = '';
+        try {
+          await window.hostelRegistryDesktop.saveServerUrl(input.value);
+        } catch (err) {
+          error.textContent = err && err.message ? err.message : 'Could not save the server URL.';
+        }
+      });
+    </script>
+  </body>
+</html>

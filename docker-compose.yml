@@ -1,0 +1,67 @@
+services:
+  db:
+    image: postgres:15-alpine
+    container_name: hostel_registry_db
+    restart: always
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgrespassword
+      POSTGRES_DB: hostel_registry
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    networks:
+      - hostel_net
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d hostel_registry"]
+      interval: 3s
+      timeout: 3s
+      retries: 10
+
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: hostel_registry_backend
+    restart: always
+    environment:
+      PORT: 8080
+      DB_HOST: db
+      DB_PORT: 5432
+      DB_USER: postgres
+      DB_PASSWORD: postgrespassword
+      DB_NAME: hostel_registry
+      JWT_SECRET: hostel_registry_secret_key_2026
+      STUDENT_REGISTRATION_DATABASE_URL: ${STUDENT_REGISTRATION_DATABASE_URL:-}
+      STUDENT_REGISTRATION_QUERY: ${STUDENT_REGISTRATION_QUERY:-}
+      STUDENT_REGISTRATION_DEFAULT_PASSWORD: ${STUDENT_REGISTRATION_DEFAULT_PASSWORD:-student123}
+    ports:
+      - "5000:8080"
+    networks:
+      hostel_net:
+        aliases:
+          - adorable-appreciation.railway.internal
+    depends_on:
+      db:
+        condition: service_healthy
+
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    container_name: hostel_registry_frontend
+    restart: always
+    ports:
+      - "3000:80"
+    networks:
+      - hostel_net
+    depends_on:
+      - backend
+
+networks:
+  hostel_net:
+    driver: bridge
+
+volumes:
+  postgres_data:
