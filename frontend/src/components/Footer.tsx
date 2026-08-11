@@ -4,6 +4,7 @@ import { Database, Download, MonitorDown, ShieldCheck } from 'lucide-react';
 import { api } from '../api/client';
 import { useAuth } from '../context/AuthContext';
 
+
 export const Footer: React.FC = () => {
   const { user } = useAuth();
   const canDownloadDesktop = user?.role === 'super_admin' || user?.role === 'admin';
