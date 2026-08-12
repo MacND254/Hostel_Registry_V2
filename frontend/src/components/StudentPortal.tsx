@@ -269,7 +269,7 @@ export const StudentPortal: React.FC<StudentPortalProps> = ({ student, onLogout 
             <Panel title="Leave And Checkout Requests">
               <form onSubmit={submitLeave} className="space-y-4">
                 <div className="grid gap-4 sm:grid-cols-2">
-                  <FormGroup label="Request Type *" hint="Select Leave (temporary stay out) or Checkout (vacating hostel)">
+                  <FormGroup label="Request Type *">
                     <Select
                       value={leaveForm.requestType}
                       onChange={(value) => setLeaveForm((f) => ({ ...f, requestType: value as 'Leave' | 'Checkout' }))}
@@ -277,7 +277,7 @@ export const StudentPortal: React.FC<StudentPortalProps> = ({ student, onLogout 
                     />
                   </FormGroup>
 
-                  <FormGroup label="Destination Address *" hint="Where you will reside during the leave duration">
+                  <FormGroup label="Destination Address *">
                     <Input
                       value={leaveForm.destination}
                       onChange={(value) => setLeaveForm((f) => ({ ...f, destination: value }))}
@@ -285,7 +285,7 @@ export const StudentPortal: React.FC<StudentPortalProps> = ({ student, onLogout 
                     />
                   </FormGroup>
 
-                  <FormGroup label="Leave Start Date (From Date) *" hint="Date when your leave / checkout begins">
+                  <FormGroup label="Leave Start Date (From Date) *">
                     <Input
                       type="date"
                       value={leaveForm.fromDate}
@@ -294,7 +294,7 @@ export const StudentPortal: React.FC<StudentPortalProps> = ({ student, onLogout 
                     />
                   </FormGroup>
 
-                  <FormGroup label="Leave End Date (To Date) *" hint="Date when your leave ends">
+                  <FormGroup label="Leave End Date (To Date) *">
                     <Input
                       type="date"
                       value={leaveForm.toDate}
@@ -303,7 +303,7 @@ export const StudentPortal: React.FC<StudentPortalProps> = ({ student, onLogout 
                     />
                   </FormGroup>
 
-                  <FormGroup label="Expected Return Date & Time *" hint="Exact date and time when you return to main gate">
+                  <FormGroup label="Expected Return Date & Time *">
                     <Input
                       type="datetime-local"
                       value={leaveForm.expectedReturn}
@@ -312,7 +312,7 @@ export const StudentPortal: React.FC<StudentPortalProps> = ({ student, onLogout 
                     />
                   </FormGroup>
 
-                  <FormGroup label="Reason for Request *" hint="Purpose or explanation for leave request">
+                  <FormGroup label="Reason for Request *">
                     <Input
                       value={leaveForm.reason}
                       onChange={(value) => setLeaveForm((f) => ({ ...f, reason: value }))}
