@@ -378,6 +378,44 @@ export const StudentPortal: React.FC<StudentPortalProps> = ({ student, onLogout 
           )}
         </section>
       </div>
+
+      {/* Resident Portal Footer */}
+      <footer
+        className="mt-auto border-t px-4 py-5"
+        style={{ borderColor: 'rgba(176,129,46,0.25)', background: 'rgba(10,16,22,0.5)' }}
+      >
+        <div className="mx-auto max-w-6xl flex flex-col sm:flex-row items-center justify-between gap-3 text-[11px]" style={{ color: '#9FAAB4' }}>
+          {/* Left – branding */}
+          <div className="flex items-center gap-2">
+            <span
+              className="flex h-5 w-5 items-center justify-center rounded-xs text-[10px] font-bold"
+              style={{ background: BRASS, color: INK }}
+            >
+              HR
+            </span>
+            <span className="font-semibold text-sm" style={{ fontFamily: 'Georgia, serif', color: PAPER }}>
+              Hostel Registry
+            </span>
+            <span className="opacity-60">— Resident Portal</span>
+          </div>
+
+          {/* Centre – resident info */}
+          <div className="flex items-center gap-3 opacity-75">
+            <span className="flex items-center gap-1">
+              <User size={12} style={{ color: BRASS }} /> {profile.name}
+            </span>
+            <span className="opacity-50">·</span>
+            <span>{profile.rollNo}</span>
+            <span className="opacity-50">·</span>
+            <span>{profile.block || 'No Block'} / Room {profile.room || 'N/A'}</span>
+          </div>
+
+          {/* Right – version & copyright */}
+          <div className="opacity-75 text-center sm:text-right">
+            v1.2 &nbsp;·&nbsp; &copy; {new Date().getFullYear()} Hostel Registry. All rights reserved.
+          </div>
+        </div>
+      </footer>
     </main>
   );
 };
