@@ -13,12 +13,13 @@ import { Complaints } from './components/Complaints';
 import { AnnouncementsModule } from './components/Announcements';
 import { VisitorsModule } from './components/Visitors';
 import { AuditLogsModule } from './components/AuditLogs';
+import { ReportsModule } from './components/Reports';
 import { UsersModule } from './components/Users';
 import { UserProfileModal } from './components/UserProfileModal';
 import { Footer } from './components/Footer';
 import { api, Student, GateLog, RollCallSession, Complaint } from './api/client';
 import { INK, PAPER, BRASS, BRASS_DIM } from './components/UI';
-import { Home, Building2, Users, LogOut, ClipboardList, MessageSquareWarning, ShieldCheck, Bell, UserCheck, History, Loader2 } from 'lucide-react';
+import { Home, Building2, Users, LogOut, ClipboardList, MessageSquareWarning, ShieldCheck, Bell, UserCheck, History, FileBarChart, Loader2 } from 'lucide-react';
 
 const ALL_TABS = [
   { id: 'dashboard',     label: 'Overview',        icon: Home                  },
@@ -29,6 +30,7 @@ const ALL_TABS = [
   { id: 'complaints',    label: 'Complaints',      icon: MessageSquareWarning  },
   { id: 'announcements', label: 'Noticeboard',     icon: Bell                  },
   { id: 'visitors',      label: 'Visitors',        icon: UserCheck             },
+  { id: 'reports',       label: 'Reports',         icon: FileBarChart          },
   { id: 'audit',         label: 'Audit Trail',     icon: History               },
   { id: 'users',         label: 'Users (RBAC)',    icon: ShieldCheck           },
 ];
@@ -285,6 +287,7 @@ export function AppContent() {
         {tab === 'complaints'    && <Complaints students={students} complaints={complaints} onAddComplaint={handleAddComplaint} onUpdateComplaint={handleUpdateComplaint} />}
         {tab === 'announcements' && <AnnouncementsModule />}
         {tab === 'visitors'      && <VisitorsModule />}
+        {tab === 'reports'       && <ReportsModule students={students} logs={logs} rollcalls={rollcalls} complaints={complaints} statusByStudent={statusByStudent} />}
         {tab === 'audit'         && <AuditLogsModule />}
         {tab === 'users'         && <UsersModule />}
       </main>

@@ -128,13 +128,23 @@ function requireStudentPermission(permission) {
   };
 }
 
+const VALID_RESIDENT_GENDERS = ['Male', 'Female', 'Other'];
+
+function normalizeResidentGender(value, fallback = 'Male') {
+  if (value === undefined || value === null) return fallback;
+  const trimmed = String(value).trim();
+  if (!trimmed) return fallback;
+  const match = VALID_RESIDENT_GENDERS.find((g) => g.toLowerCase() === trimmed.toLowerCase());
+  return match || fallback;
+}
+
 function mapStudent(row) {
   return {
     id: row.id,
     studentId: row.student_id || row.studentId || row.id,
     rollNo: row.roll_no || row.rollNo,
     name: row.name,
-    gender: row.gender || 'Male',
+    gender: normalizeResidentGender(row.gender),
     block: row.block,
     floor: row.floor,
     room: row.room,
@@ -1299,7 +1309,7 @@ app.post('/api/students', authenticateToken, async (req, res) => {
       `INSERT INTO students (id, student_id, roll_no, name, gender, block, floor, room, phone, guardian_phone)
        VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)
        RETURNING id, student_id AS "studentId", roll_no AS "rollNo", name, gender, block, floor, room, phone, guardian_phone AS "guardianPhone"`,
-      [id, studentId || rollNo, rollNo, name, gender || 'Male', block || 'A Block', floor || '1st Floor', room, phone || '', guardianPhone || '']
+      [id, studentId || rollNo, rollNo, name, normalizeResidentGender(gender), block || 'A Block', floor || '1st Floor', room, phone || '', guardianPhone || '']
     );
 
     await logAudit(req, 'CREATE_RESIDENT', `Registered new resident: ${name} (Roll: ${rollNo}, Gender: ${gender || 'Male'}, Block: ${block || 'A Block'}, Room: ${room})`);
@@ -1316,19 +1326,25 @@ app.put('/api/students/:id', authenticateToken, async (req, res) => {
     const { id } = req.params;
     const { studentId, rollNo, name, gender, block, floor, room, phone, guardianPhone } = req.body;
 
+    const existingRes = await pool.query('SELECT gender FROM students WHERE id = $1', [id]);
+    if (existingRes.rows.length === 0) {
+      return res.status(404).json({ error: 'Resident not found' });
+    }
+
+    const existingGender = normalizeResidentGender(existingRes.rows[0].gender);
+    const resolvedGender = gender !== undefined
+      ? normalizeResidentGender(gender, existingGender)
+      : existingGender;
+
     const result = await pool.query(
       `UPDATE students
        SET student_id = $1, roll_no = $2, name = $3, gender = $4, block = $5, floor = $6, room = $7, phone = $8, guardian_phone = $9
        WHERE id = $10
        RETURNING id, student_id AS "studentId", roll_no AS "rollNo", name, gender, block, floor, room, phone, guardian_phone AS "guardianPhone"`,
-      [studentId || rollNo, rollNo, name, gender || 'Male', block, floor, room, phone, guardianPhone, id]
+      [studentId || rollNo, rollNo, name, resolvedGender, block, floor, room, phone, guardianPhone, id]
     );
 
-    if (result.rows.length === 0) {
-      return res.status(404).json({ error: 'Resident not found' });
-    }
-
-    await logAudit(req, 'UPDATE_RESIDENT', `Updated resident ID: ${id} — ${name} (Roll: ${rollNo}, Gender: ${gender}, Block: ${block}, Room: ${room})`);
+    await logAudit(req, 'UPDATE_RESIDENT', `Updated resident ID: ${id} — ${name} (Roll: ${rollNo}, Gender: ${resolvedGender}, Block: ${block}, Room: ${room})`);
 
     res.json(result.rows[0]);
   } catch (err) {

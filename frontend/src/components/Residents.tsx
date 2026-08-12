@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { Student, GateLog, RegistrationSyncSummary, exportToCSV } from '../api/client';
 import { exportToPDF } from '../utils/exportPDF';
 import { SectionTitle, Card, Stamp, BrassButton, Empty, Modal, Field, INK, BRASS_DIM, LINE, STAMP_RED } from './UI';
@@ -42,6 +42,7 @@ export const Residents: React.FC<ResidentsProps> = ({
     exportToCSV('Hostel_Resident_Roster', filtered, [
       { key: 'rollNo', label: 'Roll No' },
       { key: 'name', label: 'Resident Name' },
+      { key: 'gender', label: 'Gender' },
       { key: 'block', label: 'Block' },
       { key: 'floor', label: 'Floor' },
       { key: 'room', label: 'Room' },
@@ -54,24 +55,30 @@ export const Residents: React.FC<ResidentsProps> = ({
     exportToPDF(
       'Resident Roster',
       `Block: ${blockFilter} · ${filtered.length} resident(s)`,
-      filtered,
+      filtered.map((s) => ({
+        rollNo: s.rollNo,
+        name: s.name,
+        gender: s.gender || 'Male',
+        location: `${s.block} · ${s.floor} · ${s.room}`,
+        phone: s.phone,
+        guardianPhone: s.guardianPhone,
+      })),
       [
         { key: 'rollNo', label: 'Roll No', width: '10%' },
-        { key: 'name', label: 'Name', width: '22%' },
-        { key: 'block', label: 'Block', width: '12%' },
-        { key: 'floor', label: 'Floor', width: '12%' },
-        { key: 'room', label: 'Room', width: '10%' },
+        { key: 'name', label: 'Name', width: '18%' },
+        { key: 'gender', label: 'Gender', width: '8%' },
+        { key: 'location', label: 'Block / Floor / Room', width: '22%' },
         { key: 'phone', label: 'Phone', width: '14%' },
         { key: 'guardianPhone', label: 'Guardian Phone', width: '14%' },
       ]
     );
   };
 
-  const handleSave = async (form: any) => {
-    if (form.id) {
-      await onUpdate(form.id, form);
+  const handleSave = async (payload: Omit<Student, 'id'>, residentId?: string) => {
+    if (residentId) {
+      await onUpdate(residentId, payload);
     } else {
-      await onAdd(form);
+      await onAdd(payload);
     }
     setEditing(null);
   };
@@ -240,36 +247,73 @@ export const Residents: React.FC<ResidentsProps> = ({
   );
 };
 
+const GENDER_OPTIONS = ['Male', 'Female', 'Other'] as const;
+
+function buildStudentForm(student: Student | null) {
+  if (!student) {
+    return {
+      studentId: '',
+      rollNo: '',
+      name: '',
+      gender: 'Male' as const,
+      block: BLOCKS[0],
+      floor: FLOORS[0],
+      room: '',
+      phone: '',
+      guardianPhone: '',
+    };
+  }
+
+  const normalizedGender = GENDER_OPTIONS.find(
+    (option) => option.toLowerCase() === String(student.gender || 'Male').trim().toLowerCase()
+  ) || 'Male';
+
+  return {
+    studentId: student.studentId || '',
+    rollNo: student.rollNo,
+    name: student.name,
+    gender: normalizedGender,
+    block: student.block,
+    floor: student.floor,
+    room: student.room,
+    phone: student.phone,
+    guardianPhone: student.guardianPhone,
+  };
+}
+
 function StudentModal({
   student,
   onSave,
   onClose,
 }: {
   student: Student | null;
-  onSave: (form: any) => Promise<void>;
+  onSave: (payload: Omit<Student, 'id'>, residentId?: string) => Promise<void>;
   onClose: () => void;
 }) {
-  const [form, setForm] = useState(
-    student || {
-      studentId: "",
-      rollNo: "",
-      name: "",
-      gender: "Male",
-      block: BLOCKS[0],
-      floor: FLOORS[0],
-      room: "",
-      phone: "",
-      guardianPhone: "",
-    }
-  );
+  const [form, setForm] = useState(() => buildStudentForm(student));
   const [saving, setSaving] = useState(false);
   const valid = form.rollNo.trim() && form.name.trim() && form.room.trim();
+
+  useEffect(() => {
+    setForm(buildStudentForm(student));
+  }, [student?.id]);
 
   const handleSubmit = async () => {
     if (!valid) return;
     setSaving(true);
     try {
-      await onSave(form);
+      const payload: Omit<Student, 'id'> = {
+        studentId: form.studentId.trim() || undefined,
+        rollNo: form.rollNo.trim(),
+        name: form.name.trim(),
+        gender: form.gender,
+        block: form.block,
+        floor: form.floor,
+        room: form.room.trim(),
+        phone: form.phone,
+        guardianPhone: form.guardianPhone,
+      };
+      await onSave(payload, student?.id);
     } finally {
       setSaving(false);
     }
@@ -297,12 +341,12 @@ function StudentModal({
         <Field label="Gender *">
           <select
             className="ledger-input w-full px-2.5 py-1.5 text-sm rounded-sm"
-            value={form.gender || "Male"}
-            onChange={(e) => setForm({ ...form, gender: e.target.value })}
+            value={form.gender}
+            onChange={(e) => setForm({ ...form, gender: e.target.value as typeof form.gender })}
           >
-            <option value="Male">Male</option>
-            <option value="Female">Female</option>
-            <option value="Other">Other</option>
+            {GENDER_OPTIONS.map((option) => (
+              <option key={option} value={option}>{option}</option>
+            ))}
           </select>
         </Field>
         <Field label="Student ID (Optional)">
