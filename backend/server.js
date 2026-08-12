@@ -1274,7 +1274,7 @@ app.get('/api/students', authenticateToken, async (req, res) => {
     query += ` ORDER BY name ASC`;
 
     const result = await pool.query(query, params);
-    res.json(result.rows);
+    res.json(result.rows.map(mapStudent));
   } catch (err) {
     console.error('Get residents error:', err);
     res.status(500).json({ error: 'Failed to fetch residents' });
@@ -1312,9 +1312,9 @@ app.post('/api/students', authenticateToken, async (req, res) => {
       [id, studentId || rollNo, rollNo, name, normalizeResidentGender(gender), block || 'A Block', floor || '1st Floor', room, phone || '', guardianPhone || '']
     );
 
-    await logAudit(req, 'CREATE_RESIDENT', `Registered new resident: ${name} (Roll: ${rollNo}, Gender: ${gender || 'Male'}, Block: ${block || 'A Block'}, Room: ${room})`);
+    await logAudit(req, 'CREATE_RESIDENT', `Registered new resident: ${name} (Roll: ${rollNo}, Gender: ${normalizeResidentGender(gender)}, Block: ${block || 'A Block'}, Room: ${room})`);
 
-    res.status(201).json(result.rows[0]);
+    res.status(201).json(mapStudent(result.rows[0]));
   } catch (err) {
     console.error('Create resident error:', err);
     res.status(500).json({ error: 'Failed to create resident' });
@@ -1332,7 +1332,7 @@ app.put('/api/students/:id', authenticateToken, async (req, res) => {
     }
 
     const existingGender = normalizeResidentGender(existingRes.rows[0].gender);
-    const resolvedGender = gender !== undefined
+    const resolvedGender = Object.prototype.hasOwnProperty.call(req.body, 'gender')
       ? normalizeResidentGender(gender, existingGender)
       : existingGender;
 
@@ -1346,7 +1346,7 @@ app.put('/api/students/:id', authenticateToken, async (req, res) => {
 
     await logAudit(req, 'UPDATE_RESIDENT', `Updated resident ID: ${id} — ${name} (Roll: ${rollNo}, Gender: ${resolvedGender}, Block: ${block}, Room: ${room})`);
 
-    res.json(result.rows[0]);
+    res.json(mapStudent(result.rows[0]));
   } catch (err) {
     console.error('Update resident error:', err);
     res.status(500).json({ error: 'Failed to update resident' });

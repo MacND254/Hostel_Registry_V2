@@ -174,8 +174,27 @@ export function AppContent() {
   }
 
   // ── Mutators ──
-  const handleAddStudent    = async (d: Omit<Student, 'id'>) => { const s = await api.createStudent(d); setStudents(p => p ? [...p, s] : [s]); };
-  const handleUpdateStudent = async (id: string, d: Partial<Student>) => { const s = await api.updateStudent(id, d); setStudents(p => p ? p.map(x => x.id === id ? s : x) : [s]); };
+  const handleAddStudent = async (d: Omit<Student, 'id'>) => {
+    const s = await api.createStudent(d);
+    setStudents((p) => (p ? [...p, s] : [s]));
+  };
+  const handleUpdateStudent = async (id: string, d: Partial<Student>) => {
+    const s = await api.updateStudent(id, d);
+    setStudents((p) =>
+      p
+        ? p.map((x) =>
+            x.id === id
+              ? {
+                  ...x,
+                  ...d,
+                  ...s,
+                  gender: s.gender ?? d.gender ?? x.gender,
+                }
+              : x
+          )
+        : [s]
+    );
+  };
   const handleDeleteStudent = async (id: string) => { await api.deleteStudent(id); setStudents(p => p ? p.filter(x => x.id !== id) : []); };
   const handleLogGateAction = async (a: { studentId: string; type: 'IN' | 'OUT'; reason?: string; destination?: string; expectedReturn?: string }) => { const l = await api.createGateLog(a); setLogs(p => p ? [...p, l] : [l]); };
   const handleSaveRollCall  = async (s: { block: string; date?: string; records: Record<string, string> }) => { const r = await api.createRollCall(s); setRollcalls(p => p ? [r, ...p] : [r]); };

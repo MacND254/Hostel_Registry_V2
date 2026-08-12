@@ -167,8 +167,6 @@ export const ReportsModule: React.FC<ReportsProps> = ({
     [auditLogs, fromDate, toDate]
   );
 
-  const activeMeta = REPORT_TYPES.find((r) => r.id === selectedReport)!;
-
   const getRowCount = (): number => {
     switch (selectedReport) {
       case 'residents':
@@ -192,6 +190,9 @@ export const ReportsModule: React.FC<ReportsProps> = ({
         return 0;
     }
   };
+
+  const activeMeta = REPORT_TYPES.find((r) => r.id === selectedReport)!;
+  const recordCount = getRowCount();
 
   const exportResidentsCSV = () => {
     exportToCSV('Hostel_Resident_Roster', filteredStudents, [
@@ -664,10 +665,10 @@ export const ReportsModule: React.FC<ReportsProps> = ({
               <RefreshCw size={14} className={loadingExtra ? 'animate-spin' : ''} /> Refresh
             </BrassButton>
             <BrassButton variant="outline" onClick={handleExportCSV}>
-              <Download size={14} /> CSV
+              <Download size={14} /> Download CSV
             </BrassButton>
             <BrassButton variant="outline" onClick={handleExportPDF}>
-              <FileText size={14} /> PDF
+              <FileText size={14} /> Download PDF
             </BrassButton>
           </div>
         }
@@ -732,8 +733,33 @@ export const ReportsModule: React.FC<ReportsProps> = ({
               <p className="text-xs" style={{ color: BRASS_DIM }}>{activeMeta.desc}</p>
             </div>
             <div className="text-right shrink-0">
-              <div className="text-2xl font-bold" style={{ color: INK, fontFamily: 'Georgia, serif' }}>{getRowCount()}</div>
+              <div className="text-2xl font-bold" style={{ color: INK, fontFamily: 'Georgia, serif' }}>{recordCount}</div>
               <div className="text-[10px] uppercase tracking-wider" style={{ color: BRASS_DIM }}>Records</div>
+            </div>
+          </div>
+
+          {/* Download actions */}
+          <div
+            className="flex flex-wrap items-center justify-between gap-3 mb-4 p-3 rounded-sm"
+            style={{ background: 'rgba(176,129,46,0.08)', border: `1px solid ${LINE}` }}
+          >
+            <div>
+              <div className="text-xs font-bold uppercase tracking-wider" style={{ color: INK }}>
+                Download {activeMeta.label}
+              </div>
+              <div className="text-[10px] mt-0.5" style={{ color: BRASS_DIM }}>
+                {recordCount} record{recordCount === 1 ? '' : 's'} ready to export
+                {blockFilter !== 'All' ? ` · ${blockFilter}` : ''}
+                {(fromDate || toDate) ? ` · ${fromDate || '…'} to ${toDate || '…'}` : ''}
+              </div>
+            </div>
+            <div className="flex items-center gap-2 flex-wrap">
+              <BrassButton onClick={handleExportCSV} disabled={recordCount === 0}>
+                <Download size={14} /> Download CSV
+              </BrassButton>
+              <BrassButton variant="outline" onClick={handleExportPDF} disabled={recordCount === 0}>
+                <FileText size={14} /> Download PDF
+              </BrassButton>
             </div>
           </div>
 

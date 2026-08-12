@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState } from 'react';
 import { Student, GateLog, RegistrationSyncSummary, exportToCSV } from '../api/client';
 import { exportToPDF } from '../utils/exportPDF';
 import { SectionTitle, Card, Stamp, BrassButton, Empty, Modal, Field, INK, BRASS_DIM, LINE, STAMP_RED } from './UI';
@@ -75,12 +75,17 @@ export const Residents: React.FC<ResidentsProps> = ({
   };
 
   const handleSave = async (payload: Omit<Student, 'id'>, residentId?: string) => {
-    if (residentId) {
-      await onUpdate(residentId, payload);
-    } else {
-      await onAdd(payload);
+    try {
+      if (residentId) {
+        await onUpdate(residentId, payload);
+      } else {
+        await onAdd(payload);
+      }
+      setEditing(null);
+    } catch (err: any) {
+      alert(err.message || 'Failed to save resident');
+      throw err;
     }
-    setEditing(null);
   };
 
   const handleConfirmDelete = async () => {
@@ -222,7 +227,9 @@ export const Residents: React.FC<ResidentsProps> = ({
 
       {editing && (
         <StudentModal
-          student={editing === "new" ? null : editing}
+          key={editing === 'new' ? 'new' : editing.id}
+          student={editing === 'new' ? null : editing}
+          residentId={editing === 'new' ? undefined : editing.id}
           onSave={handleSave}
           onClose={() => setEditing(null)}
         />
@@ -283,10 +290,12 @@ function buildStudentForm(student: Student | null) {
 
 function StudentModal({
   student,
+  residentId,
   onSave,
   onClose,
 }: {
   student: Student | null;
+  residentId?: string;
   onSave: (payload: Omit<Student, 'id'>, residentId?: string) => Promise<void>;
   onClose: () => void;
 }) {
@@ -294,12 +303,8 @@ function StudentModal({
   const [saving, setSaving] = useState(false);
   const valid = form.rollNo.trim() && form.name.trim() && form.room.trim();
 
-  useEffect(() => {
-    setForm(buildStudentForm(student));
-  }, [student?.id]);
-
   const handleSubmit = async () => {
-    if (!valid) return;
+    if (!valid || saving) return;
     setSaving(true);
     try {
       const payload: Omit<Student, 'id'> = {
@@ -313,7 +318,9 @@ function StudentModal({
         phone: form.phone,
         guardianPhone: form.guardianPhone,
       };
-      await onSave(payload, student?.id);
+      await onSave(payload, residentId);
+    } catch {
+      // Error surfaced by handleSave
     } finally {
       setSaving(false);
     }
