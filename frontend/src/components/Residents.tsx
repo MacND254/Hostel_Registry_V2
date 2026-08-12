@@ -122,14 +122,14 @@ export const Residents: React.FC<ResidentsProps> = ({
         title="Residents"
         action={
           <div className="flex items-center gap-2 flex-wrap">
-            <BrassButton variant="outline" onClick={handleExportCSV}>
+            <BrassButton variant="toolbar" onClick={handleExportCSV}>
               <Download size={14} /> CSV
             </BrassButton>
-            <BrassButton variant="outline" onClick={handleExportPDF}>
+            <BrassButton variant="toolbar" onClick={handleExportPDF}>
               <FileText size={14} /> PDF
             </BrassButton>
             {onSyncRegistration && (
-              <BrassButton variant="outline" disabled={syncBusy} onClick={handleRegistrationSync}>
+              <BrassButton variant="toolbar" disabled={syncBusy} onClick={handleRegistrationSync}>
                 {syncBusy ? <RefreshCw size={14} className="animate-spin" /> : <Database size={14} />}
                 Sync registration DB
               </BrassButton>

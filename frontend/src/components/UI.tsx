@@ -84,7 +84,7 @@ export function BrassButton({
 }: {
   children: React.ReactNode;
   onClick?: () => void;
-  variant?: "solid" | "outline" | "danger";
+  variant?: "solid" | "outline" | "toolbar" | "danger";
   type?: "button" | "submit" | "reset";
   disabled?: boolean;
   className?: string;
@@ -92,6 +92,8 @@ export function BrassButton({
   const styles =
     variant === "solid"
       ? { background: BRASS, color: INK }
+      : variant === "toolbar"
+      ? { background: "rgba(176, 129, 46, 0.18)", color: PAPER, border: `1px solid ${BRASS}` }
       : variant === "danger"
       ? { background: "rgba(156, 59, 46, 0.15)", color: STAMP_RED, border: `1px solid ${STAMP_RED}` }
       : { background: "rgba(176, 129, 46, 0.15)", color: INK, border: `1px solid ${BRASS_DIM}` };

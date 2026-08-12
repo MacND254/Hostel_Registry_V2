@@ -248,24 +248,24 @@ export const AuditLogsModule: React.FC = () => {
         title="Audit Trail & Security Logs"
         action={
           <div className="flex items-center gap-2">
-            <BrassButton variant="outline" onClick={() => setRefreshKey(k => k + 1)}>
+            <BrassButton variant="toolbar" onClick={() => setRefreshKey(k => k + 1)}>
               <RefreshCw size={14} /> Refresh
             </BrassButton>
             {activeTab === 'login_logs' ? (
               <>
-                <BrassButton variant="outline" onClick={handleExportLoginCSV}>
+                <BrassButton variant="toolbar" onClick={handleExportLoginCSV}>
                   <Download size={14} /> CSV
                 </BrassButton>
-                <BrassButton variant="outline" onClick={handleExportLoginPDF}>
+                <BrassButton variant="toolbar" onClick={handleExportLoginPDF}>
                   <FileText size={14} /> PDF
                 </BrassButton>
               </>
             ) : (
               <>
-                <BrassButton variant="outline" onClick={handleExportAuditCSV}>
+                <BrassButton variant="toolbar" onClick={handleExportAuditCSV}>
                   <Download size={14} /> CSV
                 </BrassButton>
-                <BrassButton variant="outline" onClick={handleExportAuditPDF}>
+                <BrassButton variant="toolbar" onClick={handleExportAuditPDF}>
                   <FileText size={14} /> PDF
                 </BrassButton>
               </>

@@ -117,10 +117,10 @@ export const RollCall: React.FC<RollCallProps> = ({
         title="Roll call"
         action={
           <div className="flex items-center gap-2 flex-wrap">
-            <BrassButton variant="outline" onClick={handleExportCSV}>
+            <BrassButton variant="toolbar" onClick={handleExportCSV}>
               <Download size={14} /> CSV
             </BrassButton>
-            <BrassButton variant="outline" onClick={handleExportPDF}>
+            <BrassButton variant="toolbar" onClick={handleExportPDF}>
               <FileText size={14} /> PDF
             </BrassButton>
           </div>

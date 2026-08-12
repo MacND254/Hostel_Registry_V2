@@ -86,7 +86,7 @@ export const UsersModule: React.FC = () => {
           view === 'users' ? (
             <div className="flex items-center gap-2">
               {currentUser?.role === 'super_admin' && (
-                <BrassButton variant="outline" onClick={() => setView('matrix')}>
+                <BrassButton variant="toolbar" onClick={() => setView('matrix')}>
                   <Grid3x3 size={15} /> Permissions Matrix
                 </BrassButton>
               )}
@@ -95,7 +95,7 @@ export const UsersModule: React.FC = () => {
               </BrassButton>
             </div>
           ) : (
-            <BrassButton variant="outline" onClick={() => setView('users')}>
+            <BrassButton variant="toolbar" onClick={() => setView('users')}>
               ← Back to Users
             </BrassButton>
           )

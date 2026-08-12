@@ -203,10 +203,10 @@ export const Gate: React.FC<GateProps> = ({
         title="Check In / Check Out"
         action={
           <div className="flex items-center gap-2 flex-wrap">
-            <BrassButton variant="outline" onClick={handleExportGateLogs}>
+            <BrassButton variant="toolbar" onClick={handleExportGateLogs}>
               <Download size={14} /> CSV
             </BrassButton>
-            <BrassButton variant="outline" onClick={handleExportGatePDF}>
+            <BrassButton variant="toolbar" onClick={handleExportGatePDF}>
               <FileText size={14} /> PDF
             </BrassButton>
           </div>
