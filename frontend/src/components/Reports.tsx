@@ -661,13 +661,13 @@ export const ReportsModule: React.FC<ReportsProps> = ({
         title="Reports"
         action={
           <div className="flex items-center gap-2 flex-wrap">
-            <BrassButton variant="toolbar" disabled={loadingExtra} onClick={loadExtraData}>
+            <BrassButton variant="outline" lightText disabled={loadingExtra} onClick={loadExtraData}>
               <RefreshCw size={14} className={loadingExtra ? 'animate-spin' : ''} /> Refresh
             </BrassButton>
-            <BrassButton variant="toolbar" onClick={handleExportCSV}>
+            <BrassButton variant="outline" lightText onClick={handleExportCSV}>
               <Download size={14} /> Download CSV
             </BrassButton>
-            <BrassButton variant="toolbar" onClick={handleExportPDF}>
+            <BrassButton variant="outline" lightText onClick={handleExportPDF}>
               <FileText size={14} /> Download PDF
             </BrassButton>
           </div>

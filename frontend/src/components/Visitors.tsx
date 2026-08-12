@@ -120,10 +120,10 @@ export const VisitorsModule: React.FC = () => {
         title="Visitor & Guest Logbook"
         action={
           <div className="flex items-center gap-2 flex-wrap">
-            <BrassButton variant="toolbar" onClick={handleExport}>
+            <BrassButton variant="outline" lightText onClick={handleExport}>
               <Download size={14} /> CSV
             </BrassButton>
-            <BrassButton variant="toolbar" onClick={handleExportPDF}>
+            <BrassButton variant="outline" lightText onClick={handleExportPDF}>
               <FileText size={14} /> PDF
             </BrassButton>
             <BrassButton onClick={() => setEditing(true)}>
