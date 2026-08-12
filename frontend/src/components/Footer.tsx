@@ -42,7 +42,7 @@ export const Footer: React.FC = () => {
             <span className="opacity-75">v1.2 Production</span>
           </div>
 
-          <div className="flex flex-wrap items-center justify-center gap-x-3 gap-y-2 text-[11px] sm:justify-end">
+          <div className="flex flex-wrap items-center justify-center sm:justify-end gap-3 text-[11px] sm:ml-auto">
             <div className="text-center opacity-75 sm:text-right">
               &copy; {new Date().getFullYear()} Hostel Registry. All rights reserved.
             </div>
@@ -51,10 +51,10 @@ export const Footer: React.FC = () => {
                 href={api.getAdminDesktopDownloadUrl()}
                 aria-label="Download the Hostel Registry admin desktop application"
                 title="Download admin desktop application"
-                className="inline-flex items-center gap-1 rounded-sm px-2 py-1 font-semibold transition hover:opacity-90"
+                className="inline-flex items-center gap-1 rounded-xs px-1.5 py-0.5 text-[10px] font-semibold transition hover:opacity-90 shrink-0"
                 style={{ background: BRASS, color: INK }}
               >
-                <MonitorDown size={13} /> Admin desktop <Download size={12} />
+                <MonitorDown size={11} /> Admin Desktop <Download size={10} />
               </a>
             )}
           </div>

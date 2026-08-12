@@ -64,8 +64,10 @@ async function studentRequest<T>(endpoint: string, options: RequestInit = {}): P
 
 export interface Student {
   id: string;
+  studentId?: string;
   rollNo: string;
   name: string;
+  gender?: string;
   block: string;
   floor: string;
   room: string;

@@ -166,6 +166,7 @@ export const Residents: React.FC<ResidentsProps> = ({
               <tr style={{ borderBottom: `1px solid ${LINE}`, color: BRASS_DIM }} className="text-left text-xs uppercase">
                 <th className="px-3 py-2">Roll No</th>
                 <th className="px-3 py-2">Name</th>
+                <th className="px-3 py-2">Gender</th>
                 <th className="px-3 py-2">Room</th>
                 <th className="px-3 py-2">Phone</th>
                 <th className="px-3 py-2">Status</th>
@@ -183,6 +184,9 @@ export const Residents: React.FC<ResidentsProps> = ({
                     </td>
                     <td className="px-3 py-2 font-semibold" style={{ color: INK }}>
                       {s.name}
+                    </td>
+                    <td className="px-3 py-2 text-xs font-medium" style={{ color: BRASS_DIM }}>
+                      {s.gender || 'Male'}
                     </td>
                     <td className="px-3 py-2" style={{ color: INK }}>
                       {s.block} · {s.room}
@@ -247,8 +251,10 @@ function StudentModal({
 }) {
   const [form, setForm] = useState(
     student || {
+      studentId: "",
       rollNo: "",
       name: "",
+      gender: "Male",
       block: BLOCKS[0],
       floor: FLOORS[0],
       room: "",
@@ -272,7 +278,7 @@ function StudentModal({
   return (
     <Modal onClose={onClose} title={student ? "Edit resident" : "Add resident"}>
       <div className="grid grid-cols-2 gap-3">
-        <Field label="Roll number">
+        <Field label="Roll number *">
           <input
             className="ledger-input w-full px-2.5 py-1.5 text-sm rounded-sm"
             value={form.rollNo}
@@ -280,12 +286,31 @@ function StudentModal({
             placeholder="e.g. CS22B011"
           />
         </Field>
-        <Field label="Full name">
+        <Field label="Full name *">
           <input
             className="ledger-input w-full px-2.5 py-1.5 text-sm rounded-sm"
             value={form.name}
             onChange={(e) => setForm({ ...form, name: e.target.value })}
             placeholder="e.g. Arjun Mehta"
+          />
+        </Field>
+        <Field label="Gender *">
+          <select
+            className="ledger-input w-full px-2.5 py-1.5 text-sm rounded-sm"
+            value={form.gender || "Male"}
+            onChange={(e) => setForm({ ...form, gender: e.target.value })}
+          >
+            <option value="Male">Male</option>
+            <option value="Female">Female</option>
+            <option value="Other">Other</option>
+          </select>
+        </Field>
+        <Field label="Student ID (Optional)">
+          <input
+            className="ledger-input w-full px-2.5 py-1.5 text-sm rounded-sm"
+            value={form.studentId || ""}
+            onChange={(e) => setForm({ ...form, studentId: e.target.value })}
+            placeholder="e.g. STU-2026-011"
           />
         </Field>
         <Field label="Block">
@@ -310,7 +335,7 @@ function StudentModal({
             ))}
           </select>
         </Field>
-        <Field label="Room number">
+        <Field label="Room number *">
           <input
             className="ledger-input w-full px-2.5 py-1.5 text-sm rounded-sm"
             value={form.room}

@@ -93,8 +93,8 @@ export function BrassButton({
     variant === "solid"
       ? { background: BRASS, color: INK }
       : variant === "danger"
-      ? { background: "rgba(156, 59, 46, 0.15)", color: "#FCA5A5", border: `1px solid ${STAMP_RED}` }
-      : { background: "rgba(176, 129, 46, 0.15)", color: PAPER, border: `1px solid ${BRASS}` };
+      ? { background: "rgba(156, 59, 46, 0.15)", color: STAMP_RED, border: `1px solid ${STAMP_RED}` }
+      : { background: "rgba(176, 129, 46, 0.15)", color: INK, border: `1px solid ${BRASS_DIM}` };
 
   return (
     <button

@@ -114,6 +114,8 @@ export async function initDb() {
     );
 
     ALTER TABLE admins ADD COLUMN IF NOT EXISTS assigned_block VARCHAR(100) DEFAULT '';
+    ALTER TABLE students ADD COLUMN IF NOT EXISTS gender VARCHAR(20) DEFAULT 'Male';
+    ALTER TABLE students ADD COLUMN IF NOT EXISTS student_id VARCHAR(100) DEFAULT '';
     ALTER TABLE gate_logs ADD COLUMN IF NOT EXISTS expected_return VARCHAR(100) DEFAULT '';
     ALTER TABLE student_accounts ADD COLUMN IF NOT EXISTS status VARCHAR(20) DEFAULT 'active';
     ALTER TABLE student_accounts ADD COLUMN IF NOT EXISTS last_login_at TIMESTAMP WITH TIME ZONE DEFAULT NULL;

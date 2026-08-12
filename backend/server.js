@@ -131,13 +131,15 @@ function requireStudentPermission(permission) {
 function mapStudent(row) {
   return {
     id: row.id,
-    rollNo: row.rollNo,
+    studentId: row.student_id || row.studentId || row.id,
+    rollNo: row.roll_no || row.rollNo,
     name: row.name,
+    gender: row.gender || 'Male',
     block: row.block,
     floor: row.floor,
     room: row.room,
     phone: row.phone,
-    guardianPhone: row.guardianPhone,
+    guardianPhone: row.guardian_phone || row.guardianPhone,
     email: row.email || '',
   };
 }
@@ -500,7 +502,7 @@ app.post('/api/student/auth/login', async (req, res) => {
 
     const accountRes = await pool.query(
       `SELECT sa.id AS "accountId", sa.email, sa.password_hash, sa.status,
-              s.id, s.roll_no AS "rollNo", s.name, s.block, s.floor, s.room, s.phone, s.guardian_phone AS "guardianPhone"
+              s.id, s.student_id AS "studentId", s.roll_no AS "rollNo", s.name, s.gender, s.block, s.floor, s.room, s.phone, s.guardian_phone AS "guardianPhone"
        FROM student_accounts sa
        JOIN students s ON s.id = sa.student_id
        WHERE LOWER(sa.email) = $1 OR LOWER(s.roll_no) = $1
@@ -548,7 +550,7 @@ app.post('/api/student/auth/login', async (req, res) => {
 app.get('/api/student/me', authenticateStudentToken, async (req, res) => {
   try {
     const result = await pool.query(
-      `SELECT s.id, s.roll_no AS "rollNo", s.name, s.block, s.floor, s.room, s.phone, s.guardian_phone AS "guardianPhone", sa.email
+      `SELECT s.id, s.student_id AS "studentId", s.roll_no AS "rollNo", s.name, s.gender, s.block, s.floor, s.room, s.phone, s.guardian_phone AS "guardianPhone", sa.email
        FROM students s
        JOIN student_accounts sa ON sa.student_id = s.id
        WHERE s.id = $1`,
@@ -575,6 +577,10 @@ app.get('/api/student/booking-options', authenticateStudentToken, requireStudent
       [req.student.id]
     );
 
+    const studentRes = await pool.query('SELECT gender FROM students WHERE id = $1', [req.student.id]);
+    const rawGender = String(studentRes.rows[0]?.gender || 'Male').trim();
+    const isMaleStudent = !/female|girl|women/i.test(rawGender);
+
     const blocksRes = await pool.query(
       `SELECT id, name, manager_name AS "managerName", manager_email AS "managerEmail",
               gender, total_floors AS "totalFloors", description
@@ -583,6 +589,14 @@ app.get('/api/student/booking-options', authenticateStudentToken, requireStudent
 
     const blocks = [];
     for (const block of blocksRes.rows) {
+      const blockGender = String(block.gender || '').trim();
+      const isBlockCoEd = /co-ed|coed|all/i.test(blockGender);
+      const isBlockMale = /boys|male|men/i.test(blockGender);
+      const isBlockFemale = /girls|female|women/i.test(blockGender);
+
+      if (isMaleStudent && isBlockFemale && !isBlockCoEd) continue;
+      if (!isMaleStudent && isBlockMale && !isBlockCoEd) continue;
+
       const roomsRes = await pool.query(
         `SELECT id, room_number AS "roomNumber", floor, capacity
          FROM rooms WHERE block_id = $1 ORDER BY floor ASC, room_number ASC`,
@@ -617,7 +631,7 @@ app.get('/api/student/booking-options', authenticateStudentToken, requireStudent
       });
     }
 
-    res.json({ currentBed: currentBedRes.rows[0] || null, blocks });
+    res.json({ currentBed: currentBedRes.rows[0] || null, blocks, residentGender: rawGender });
   } catch (err) {
     console.error('Resident booking options error:', err);
     res.status(500).json({ error: 'Failed to load booking options' });
@@ -1241,7 +1255,7 @@ app.put('/api/beds/:id/assign', authenticateToken, requireRoles(['super_admin', 
 app.get('/api/students', authenticateToken, async (req, res) => {
   try {
     const assignedBlock = await getAssignedBlock(req);
-    let query = `SELECT id, roll_no AS "rollNo", name, block, floor, room, phone, guardian_phone AS "guardianPhone" FROM students`;
+    let query = `SELECT id, student_id AS "studentId", roll_no AS "rollNo", name, gender, block, floor, room, phone, guardian_phone AS "guardianPhone" FROM students`;
     const params = [];
     if (assignedBlock) {
       params.push(assignedBlock);
@@ -1275,20 +1289,20 @@ app.post('/api/students/sync-registration', authenticateToken, requireRoles(['su
 
 app.post('/api/students', authenticateToken, async (req, res) => {
   try {
-    const { rollNo, name, block, floor, room, phone, guardianPhone } = req.body;
+    const { studentId, rollNo, name, gender, block, floor, room, phone, guardianPhone } = req.body;
     if (!rollNo || !name || !room) {
       return res.status(400).json({ error: 'Roll number, name, and room are required' });
     }
 
     const id = `stu_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 7)}`;
     const result = await pool.query(
-      `INSERT INTO students (id, roll_no, name, block, floor, room, phone, guardian_phone)
-       VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
-       RETURNING id, roll_no AS "rollNo", name, block, floor, room, phone, guardian_phone AS "guardianPhone"`,
-      [id, rollNo, name, block || 'A Block', floor || '1st Floor', room, phone || '', guardianPhone || '']
+      `INSERT INTO students (id, student_id, roll_no, name, gender, block, floor, room, phone, guardian_phone)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)
+       RETURNING id, student_id AS "studentId", roll_no AS "rollNo", name, gender, block, floor, room, phone, guardian_phone AS "guardianPhone"`,
+      [id, studentId || rollNo, rollNo, name, gender || 'Male', block || 'A Block', floor || '1st Floor', room, phone || '', guardianPhone || '']
     );
 
-    await logAudit(req, 'CREATE_RESIDENT', `Registered new resident: ${name} (Roll: ${rollNo}, Block: ${block || 'A Block'}, Room: ${room})`);
+    await logAudit(req, 'CREATE_RESIDENT', `Registered new resident: ${name} (Roll: ${rollNo}, Gender: ${gender || 'Male'}, Block: ${block || 'A Block'}, Room: ${room})`);
 
     res.status(201).json(result.rows[0]);
   } catch (err) {
@@ -1300,21 +1314,21 @@ app.post('/api/students', authenticateToken, async (req, res) => {
 app.put('/api/students/:id', authenticateToken, async (req, res) => {
   try {
     const { id } = req.params;
-    const { rollNo, name, block, floor, room, phone, guardianPhone } = req.body;
+    const { studentId, rollNo, name, gender, block, floor, room, phone, guardianPhone } = req.body;
 
     const result = await pool.query(
       `UPDATE students
-       SET roll_no = $1, name = $2, block = $3, floor = $4, room = $5, phone = $6, guardian_phone = $7
-       WHERE id = $8
-       RETURNING id, roll_no AS "rollNo", name, block, floor, room, phone, guardian_phone AS "guardianPhone"`,
-      [rollNo, name, block, floor, room, phone, guardianPhone, id]
+       SET student_id = $1, roll_no = $2, name = $3, gender = $4, block = $5, floor = $6, room = $7, phone = $8, guardian_phone = $9
+       WHERE id = $10
+       RETURNING id, student_id AS "studentId", roll_no AS "rollNo", name, gender, block, floor, room, phone, guardian_phone AS "guardianPhone"`,
+      [studentId || rollNo, rollNo, name, gender || 'Male', block, floor, room, phone, guardianPhone, id]
     );
 
     if (result.rows.length === 0) {
       return res.status(404).json({ error: 'Resident not found' });
     }
 
-    await logAudit(req, 'UPDATE_RESIDENT', `Updated resident ID: ${id} — ${name} (Roll: ${rollNo}, Block: ${block}, Room: ${room})`);
+    await logAudit(req, 'UPDATE_RESIDENT', `Updated resident ID: ${id} — ${name} (Roll: ${rollNo}, Gender: ${gender}, Block: ${block}, Room: ${room})`);
 
     res.json(result.rows[0]);
   } catch (err) {

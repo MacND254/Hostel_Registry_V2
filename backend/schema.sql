@@ -12,8 +12,10 @@ CREATE TABLE IF NOT EXISTS admins (
 
 CREATE TABLE IF NOT EXISTS students (
     id VARCHAR(100) PRIMARY KEY,
+    student_id VARCHAR(100) DEFAULT '',
     roll_no VARCHAR(50) UNIQUE NOT NULL,
     name VARCHAR(255) NOT NULL,
+    gender VARCHAR(20) DEFAULT 'Male',
     block VARCHAR(50) NOT NULL,
     floor VARCHAR(50) NOT NULL,
     room VARCHAR(50) NOT NULL,

@@ -2,18 +2,18 @@ import bcrypt from 'bcryptjs';
 import { pool, initDb } from './db.js';
 
 const SAMPLE_STUDENTS = [
-  ["CS22B011", "Arjun Mehta", "A Block", "1st Floor", "104", "9820011234"],
-  ["CS22B045", "Divya Raghunathan", "A Block", "1st Floor", "106", "9820011245"],
-  ["EC21B019", "Farhan Sheikh", "A Block", "2nd Floor", "212", "9820011256"],
-  ["EC21B028", "Neha Kulkarni", "B Block", "Ground", "003", "9820011267"],
-  ["ME20B003", "Rohit Bansal", "B Block", "1st Floor", "115", "9820011278"],
-  ["ME20B031", "Sara Thomas", "B Block", "2nd Floor", "220", "9820011289"],
-  ["CE21B008", "Ibrahim Qureshi", "C Block", "Ground", "005", "9820011290"],
-  ["CE21B040", "Priya Nair", "C Block", "1st Floor", "118", "9820011301"],
-  ["IT22B014", "Karan Oberoi", "C Block", "3rd Floor", "310", "9820011312"],
-  ["IT22B052", "Ananya Iyer", "D Block", "Ground", "008", "9820011323"],
-  ["CS21B006", "Vikram Suri", "D Block", "1st Floor", "121", "9820011334"],
-  ["CS21B037", "Meera Pillai", "D Block", "2nd Floor", "225", "9820011345"],
+  ["CS22B011", "Arjun Mehta", "A Block", "1st Floor", "104", "9820011234", "Male"],
+  ["CS22B045", "Divya Raghunathan", "A Block", "1st Floor", "106", "9820011245", "Female"],
+  ["EC21B019", "Farhan Sheikh", "A Block", "2nd Floor", "212", "9820011256", "Male"],
+  ["EC21B028", "Neha Kulkarni", "B Block", "Ground", "003", "9820011267", "Female"],
+  ["ME20B003", "Rohit Bansal", "B Block", "1st Floor", "115", "9820011278", "Male"],
+  ["ME20B031", "Sara Thomas", "B Block", "2nd Floor", "220", "9820011289", "Female"],
+  ["CE21B008", "Ibrahim Qureshi", "C Block", "Ground", "005", "9820011290", "Male"],
+  ["CE21B040", "Priya Nair", "C Block", "1st Floor", "118", "9820011301", "Female"],
+  ["IT22B014", "Karan Oberoi", "C Block", "3rd Floor", "310", "9820011312", "Male"],
+  ["IT22B052", "Ananya Iyer", "D Block", "Ground", "008", "9820011323", "Female"],
+  ["CS21B006", "Vikram Suri", "D Block", "1st Floor", "121", "9820011334", "Male"],
+  ["CS21B037", "Meera Pillai", "D Block", "2nd Floor", "225", "9820011345", "Female"],
 ];
 
 const INITIAL_ROLES_USERS = [
@@ -60,14 +60,14 @@ export async function seedDatabase() {
   const studentCountRes = await pool.query('SELECT COUNT(*) FROM students');
   if (parseInt(studentCountRes.rows[0].count) === 0) {
     for (let i = 0; i < SAMPLE_STUDENTS.length; i++) {
-      const [rollNo, name, block, floor, room, phone] = SAMPLE_STUDENTS[i];
+      const [rollNo, name, block, floor, room, phone, gender] = SAMPLE_STUDENTS[i];
       const id = `stu_${Date.now().toString(36)}_${i}`;
       const guardianPhone = "98" + Math.floor(10000000 + Math.random() * 89999999);
 
       await pool.query(
-        `INSERT INTO students (id, roll_no, name, block, floor, room, phone, guardian_phone)
-         VALUES ($1, $2, $3, $4, $5, $6, $7, $8)`,
-        [id, rollNo, name, block, floor, room, phone, guardianPhone]
+        `INSERT INTO students (id, student_id, roll_no, name, gender, block, floor, room, phone, guardian_phone)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)`,
+        [id, rollNo, rollNo, name, gender || 'Male', block, floor, room, phone, guardianPhone]
       );
     }
     console.log(`Seeded ${SAMPLE_STUDENTS.length} sample residents.`);

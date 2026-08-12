@@ -15,7 +15,11 @@ import {
   AlertCircle,
   BedDouble,
   Bell,
+  Calendar,
+  ChevronLeft,
+  ChevronRight,
   ClipboardList,
+  Clock,
   DoorOpen,
   Home,
   Loader2,
@@ -232,22 +236,35 @@ export const StudentPortal: React.FC<StudentPortalProps> = ({ student, onLogout 
           {tab === 'booking' && (
             <Panel title="Book Bed, Room, And Block">
               <form onSubmit={submitBooking} className="space-y-4">
+                <div className="text-xs text-slate-600 mb-1 font-medium">
+                  Available blocks tailored for resident gender: <strong className="text-amber-900 font-bold">{profile.gender || 'Male'}</strong>
+                </div>
                 <div className="grid gap-3">
-                  {bookingOptions?.blocks.map((block) => (
-                    <BlockBookingPicker
-                      key={block.id}
-                      block={block}
-                      selectedBedId={selectedBedId}
-                      onSelect={setSelectedBedId}
-                    />
-                  ))}
+                  {bookingOptions?.blocks
+                    .filter((block) => {
+                      const residentGender = (profile.gender || 'Male').toLowerCase();
+                      const isMaleResident = !/female|girl|women/i.test(residentGender);
+                      const blockGender = (block.gender || '').toLowerCase();
+                      const isCoEd = /co-ed|coed|all/i.test(blockGender);
+                      const isMaleBlock = /boys|male|men/i.test(blockGender);
+                      const isFemaleBlock = /girls|female|women/i.test(blockGender);
+                      return isMaleResident ? (isMaleBlock || isCoEd) : (isFemaleBlock || isCoEd);
+                    })
+                    .map((block) => (
+                      <BlockBookingPicker
+                        key={block.id}
+                        block={block}
+                        selectedBedId={selectedBedId}
+                        onSelect={setSelectedBedId}
+                      />
+                    ))}
                 </div>
                 <textarea
                   value={bookingNote}
                   onChange={(e) => setBookingNote(e.target.value)}
-                  rows={3}
+                  rows={2}
                   className="ledger-input w-full rounded-sm px-3 py-2 text-sm"
-                  placeholder="Optional booking note"
+                  placeholder="Optional booking note / special request..."
                 />
                 <SubmitButton busy={busy} label="Submit Booking" />
               </form>
@@ -257,18 +274,72 @@ export const StudentPortal: React.FC<StudentPortalProps> = ({ student, onLogout 
 
           {tab === 'leave' && (
             <Panel title="Leave And Checkout Requests">
-              <form onSubmit={submitLeave} className="grid gap-3 md:grid-cols-2">
-                <Select value={leaveForm.requestType} onChange={(value) => setLeaveForm((f) => ({ ...f, requestType: value as 'Leave' | 'Checkout' }))} options={['Leave', 'Checkout']} />
-                <Input value={leaveForm.destination} onChange={(value) => setLeaveForm((f) => ({ ...f, destination: value }))} placeholder="Destination" />
-                <Input value={leaveForm.fromDate} onChange={(value) => setLeaveForm((f) => ({ ...f, fromDate: value }))} placeholder="From date" type="date" />
-                <Input value={leaveForm.toDate} onChange={(value) => setLeaveForm((f) => ({ ...f, toDate: value }))} placeholder="To date" type="date" />
-                <Input value={leaveForm.expectedReturn} onChange={(value) => setLeaveForm((f) => ({ ...f, expectedReturn: value }))} placeholder="Expected return" type="datetime-local" />
-                <Input value={leaveForm.reason} onChange={(value) => setLeaveForm((f) => ({ ...f, reason: value }))} placeholder="Reason" />
-                <div className="md:col-span-2">
-                  <SubmitButton busy={busy} label="Submit Request" />
+              <form onSubmit={submitLeave} className="space-y-4">
+                <div className="grid gap-4 sm:grid-cols-2">
+                  <FormGroup label="Request Type *" hint="Select Leave (temporary stay out) or Checkout (vacating hostel)">
+                    <Select
+                      value={leaveForm.requestType}
+                      onChange={(value) => setLeaveForm((f) => ({ ...f, requestType: value as 'Leave' | 'Checkout' }))}
+                      options={['Leave', 'Checkout']}
+                    />
+                  </FormGroup>
+
+                  <FormGroup label="Destination Address *" hint="Where you will reside during the leave duration">
+                    <Input
+                      value={leaveForm.destination}
+                      onChange={(value) => setLeaveForm((f) => ({ ...f, destination: value }))}
+                      placeholder="e.g. Home, Hometown address..."
+                    />
+                  </FormGroup>
+
+                  <FormGroup label="Leave Start Date (From Date) *" hint="Date when your leave / checkout begins">
+                    <Input
+                      type="date"
+                      value={leaveForm.fromDate}
+                      onChange={(value) => setLeaveForm((f) => ({ ...f, fromDate: value }))}
+                      placeholder="Select leave start date"
+                    />
+                  </FormGroup>
+
+                  <FormGroup label="Leave End Date (To Date) *" hint="Date when your leave ends">
+                    <Input
+                      type="date"
+                      value={leaveForm.toDate}
+                      onChange={(value) => setLeaveForm((f) => ({ ...f, toDate: value }))}
+                      placeholder="Select leave end date"
+                    />
+                  </FormGroup>
+
+                  <FormGroup label="Expected Return Date & Time *" hint="Exact date and time when you return to main gate">
+                    <Input
+                      type="datetime-local"
+                      value={leaveForm.expectedReturn}
+                      onChange={(value) => setLeaveForm((f) => ({ ...f, expectedReturn: value }))}
+                      placeholder="Select expected return date & time"
+                    />
+                  </FormGroup>
+
+                  <FormGroup label="Reason for Request *" hint="Purpose or explanation for leave request">
+                    <Input
+                      value={leaveForm.reason}
+                      onChange={(value) => setLeaveForm((f) => ({ ...f, reason: value }))}
+                      placeholder="e.g. Family function, weekend trip..."
+                    />
+                  </FormGroup>
                 </div>
+
+                <SubmitButton busy={busy} label="Submit Request" />
               </form>
-              <RequestList requests={leaveRequests.map((r) => `${r.status}: ${r.requestType} to ${r.destination}`)} empty="No leave or checkout requests yet." />
+
+              <div className="mt-6 border-t pt-4" style={{ borderColor: LINE }}>
+                <h3 className="font-bold text-sm mb-2" style={{ color: INK }}>Submitted Request History</h3>
+                <RequestList
+                  requests={leaveRequests.map(
+                    (r) => `${r.status}: ${r.requestType} to ${r.destination || 'N/A'} [Leave Start: ${r.fromDate || 'N/A'} → Leave End: ${r.toDate || 'N/A'} | Expected Return: ${r.expectedReturn ? formatDate(r.expectedReturn) : 'N/A'}]`
+                  )}
+                  empty="No leave or checkout requests submitted yet."
+                />
+              </div>
             </Panel>
           )}
 
@@ -393,29 +464,90 @@ function HistoryPanel({ title, items }: { title: string; items: string[] }) {
 }
 
 function BlockBookingPicker({ block, selectedBedId, onSelect }: { block: BookingBlockOption; selectedBedId: string; onSelect: (bedId: string) => void }) {
+  const scrollRef = React.useRef<HTMLDivElement>(null);
+
+  const scrollLeft = () => {
+    if (scrollRef.current) scrollRef.current.scrollBy({ left: -260, behavior: 'smooth' });
+  };
+
+  const scrollRight = () => {
+    if (scrollRef.current) scrollRef.current.scrollBy({ left: 260, behavior: 'smooth' });
+  };
+
   return (
     <div className="rounded-sm border p-4" style={{ borderColor: LINE, background: '#FFFDF7' }}>
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <h3 className="font-bold">{block.name}</h3>
-        <span className="text-xs font-semibold" style={{ color: BRASS_DIM }}>{block.availableBeds} available beds</span>
+      <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
+        <div className="flex items-center gap-2">
+          <h3 className="font-bold text-base" style={{ color: INK }}>{block.name}</h3>
+          <span className="rounded px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider border" style={{ background: 'rgba(176,129,46,0.12)', color: BRASS_DIM, borderColor: LINE }}>
+            {block.gender} Block
+          </span>
+        </div>
+        <div className="flex items-center gap-3">
+          <span className="text-xs font-bold text-amber-900 bg-amber-100/80 px-2.5 py-1 rounded border border-amber-300">
+            {block.availableBeds} available bed{block.availableBeds !== 1 ? 's' : ''}
+          </span>
+          <div className="flex items-center gap-1">
+            <button
+              type="button"
+              onClick={scrollLeft}
+              title="Scroll rooms left"
+              className="p-1.5 rounded border border-slate-300 bg-white hover:bg-amber-50 text-slate-700 transition cursor-pointer"
+            >
+              <ChevronLeft size={15} />
+            </button>
+            <button
+              type="button"
+              onClick={scrollRight}
+              title="Scroll rooms right"
+              className="p-1.5 rounded border border-slate-300 bg-white hover:bg-amber-50 text-slate-700 transition cursor-pointer"
+            >
+              <ChevronRight size={15} />
+            </button>
+          </div>
+        </div>
       </div>
-      <div className="mt-3 grid gap-3 md:grid-cols-2">
+
+      {/* Horizontal scroll container for rooms */}
+      <div
+        ref={scrollRef}
+        className="flex gap-3 overflow-x-auto pb-3 scroll-smooth scrollbar-thin"
+        style={{ scrollbarWidth: 'thin' }}
+      >
         {block.rooms.map((room) => (
-          <div key={room.id} className="rounded-sm border p-3" style={{ borderColor: LINE }}>
-            <div className="mb-2 text-sm font-bold">Room {room.roomNumber}</div>
-            <div className="flex flex-wrap gap-2">
-              {room.beds.map((bed) => (
-                <button
-                  key={bed.id}
-                  type="button"
-                  disabled={!bed.available && !bed.isMine}
-                  onClick={() => onSelect(bed.id)}
-                  className="rounded-sm border px-3 py-2 text-xs font-bold disabled:cursor-not-allowed disabled:opacity-45"
-                  style={selectedBedId === bed.id ? { borderColor: BRASS, background: BRASS, color: INK } : { borderColor: LINE, color: bed.available || bed.isMine ? INK : BRASS_DIM }}
-                >
-                  {bed.bedNumber}
-                </button>
-              ))}
+          <div
+            key={room.id}
+            className="min-w-[190px] shrink-0 rounded-sm border p-3 bg-white shadow-xs"
+            style={{ borderColor: LINE }}
+          >
+            <div className="flex items-center justify-between mb-2 pb-1 border-b" style={{ borderColor: LINE }}>
+              <span className="text-xs font-bold" style={{ color: INK }}>Room {room.roomNumber}</span>
+              <span className="text-[10px] font-mono" style={{ color: BRASS_DIM }}>{room.floor}</span>
+            </div>
+            <div className="flex flex-wrap gap-1.5">
+              {room.beds.map((bed) => {
+                const isSelected = selectedBedId === bed.id;
+                return (
+                  <button
+                    key={bed.id}
+                    type="button"
+                    disabled={!bed.available && !bed.isMine}
+                    onClick={() => onSelect(bed.id)}
+                    className="rounded-sm border px-2.5 py-1.5 text-xs font-bold transition flex items-center gap-1 cursor-pointer disabled:cursor-not-allowed"
+                    style={
+                      isSelected
+                        ? { borderColor: BRASS, background: BRASS, color: INK }
+                        : bed.isMine
+                        ? { borderColor: STAMP_GREEN, background: 'rgba(63,107,74,0.15)', color: STAMP_GREEN }
+                        : bed.available
+                        ? { borderColor: LINE, background: '#FFFDF7', color: INK }
+                        : { borderColor: LINE, background: '#F1F5F9', color: BRASS_DIM, opacity: 0.5 }
+                    }
+                  >
+                    <BedDouble size={13} /> {bed.bedNumber} {bed.isMine ? '(Mine)' : ''}
+                  </button>
+                );
+              })}
             </div>
           </div>
         ))}
@@ -465,6 +597,18 @@ function SubmitButton({ busy, label }: { busy: boolean; label: string }) {
     <button type="submit" disabled={busy} className="inline-flex items-center justify-center gap-2 rounded-sm px-4 py-2.5 text-sm font-bold disabled:opacity-60" style={{ background: BRASS, color: INK }}>
       {busy ? <Loader2 className="animate-spin" size={16} /> : <Send size={16} />} {label}
     </button>
+  );
+}
+
+function FormGroup({ label, hint, children }: { label: string; hint?: string; children: React.ReactNode }) {
+  return (
+    <div className="space-y-1">
+      <label className="block text-xs font-semibold" style={{ color: BRASS_DIM }}>
+        {label}
+      </label>
+      {children}
+      {hint && <p className="text-[11px] font-mono text-slate-500">{hint}</p>}
+    </div>
   );
 }
 
