@@ -239,26 +239,19 @@ export const StudentPortal: React.FC<StudentPortalProps> = ({ student, onLogout 
                 <div className="text-xs text-slate-600 mb-1 font-medium">
                   Available blocks tailored for resident gender: <strong className="text-amber-900 font-bold">{profile.gender || 'Male'}</strong>
                 </div>
-                <div className="grid gap-3">
-                  {bookingOptions?.blocks
-                    .filter((block) => {
-                      const residentGender = (profile.gender || 'Male').toLowerCase();
-                      const isMaleResident = !/female|girl|women/i.test(residentGender);
-                      const blockGender = (block.gender || '').toLowerCase();
-                      const isCoEd = /co-ed|coed|all/i.test(blockGender);
-                      const isMaleBlock = /boys|male|men/i.test(blockGender);
-                      const isFemaleBlock = /girls|female|women/i.test(blockGender);
-                      return isMaleResident ? (isMaleBlock || isCoEd) : (isFemaleBlock || isCoEd);
-                    })
-                    .map((block) => (
-                      <BlockBookingPicker
-                        key={block.id}
-                        block={block}
-                        selectedBedId={selectedBedId}
-                        onSelect={setSelectedBedId}
-                      />
-                    ))}
-                </div>
+                <BlockCarousel
+                  blocks={(bookingOptions?.blocks ?? []).filter((block) => {
+                    const residentGender = (profile.gender || 'Male').toLowerCase();
+                    const isMaleResident = !/female|girl|women/i.test(residentGender);
+                    const blockGender = (block.gender || '').toLowerCase();
+                    const isCoEd = /co-ed|coed|all/i.test(blockGender);
+                    const isMaleBlock = /boys|male|men/i.test(blockGender);
+                    const isFemaleBlock = /girls|female|women/i.test(blockGender);
+                    return isMaleResident ? (isMaleBlock || isCoEd) : (isFemaleBlock || isCoEd);
+                  })}
+                  selectedBedId={selectedBedId}
+                  onSelect={setSelectedBedId}
+                />
                 <textarea
                   value={bookingNote}
                   onChange={(e) => setBookingNote(e.target.value)}
@@ -460,6 +453,88 @@ function HistoryPanel({ title, items }: { title: string; items: string[] }) {
     <Panel title={title}>
       <RequestList requests={items} empty="No records yet." />
     </Panel>
+  );
+}
+function BlockCarousel({ blocks, selectedBedId, onSelect }: {
+  blocks: BookingBlockOption[];
+  selectedBedId: string;
+  onSelect: (bedId: string) => void;
+}) {
+  const [activeIndex, setActiveIndex] = React.useState(0);
+
+  if (blocks.length === 0) {
+    return (
+      <div className="rounded-sm border px-4 py-8 text-center text-sm text-slate-500" style={{ borderColor: LINE }}>
+        No available blocks match your gender profile.
+      </div>
+    );
+  }
+
+  const currentBlock = blocks[activeIndex];
+  const hasPrev = activeIndex > 0;
+  const hasNext = activeIndex < blocks.length - 1;
+
+  return (
+    <div className="space-y-3">
+      {/* Block navigator header */}
+      <div className="flex items-center justify-between gap-3">
+        <div className="flex items-center gap-2 text-xs font-semibold" style={{ color: BRASS_DIM }}>
+          Block <span className="font-bold text-sm" style={{ color: INK }}>{activeIndex + 1}</span>
+          <span style={{ color: BRASS_DIM }}>of</span>
+          <span className="font-bold text-sm" style={{ color: INK }}>{blocks.length}</span>
+        </div>
+
+        {/* Dot indicators */}
+        <div className="flex items-center gap-1.5">
+          {blocks.map((_, i) => (
+            <button
+              key={i}
+              type="button"
+              onClick={() => setActiveIndex(i)}
+              className="rounded-full transition-all"
+              style={{
+                width: i === activeIndex ? 18 : 8,
+                height: 8,
+                background: i === activeIndex ? BRASS : '#CBD5E1',
+              }}
+              title={`Go to ${blocks[i].name}`}
+            />
+          ))}
+        </div>
+
+        {/* Prev / Next arrows */}
+        <div className="flex items-center gap-1">
+          <button
+            type="button"
+            disabled={!hasPrev}
+            onClick={() => setActiveIndex((i) => Math.max(0, i - 1))}
+            className="p-1.5 rounded border transition disabled:opacity-30 disabled:cursor-not-allowed"
+            style={{ borderColor: LINE, background: '#FFF', color: INK }}
+            title="Previous block"
+          >
+            <ChevronLeft size={15} />
+          </button>
+          <button
+            type="button"
+            disabled={!hasNext}
+            onClick={() => setActiveIndex((i) => Math.min(blocks.length - 1, i + 1))}
+            className="p-1.5 rounded border transition disabled:opacity-30 disabled:cursor-not-allowed"
+            style={{ borderColor: LINE, background: '#FFF', color: INK }}
+            title="Next block"
+          >
+            <ChevronRight size={15} />
+          </button>
+        </div>
+      </div>
+
+      {/* Current block */}
+      <BlockBookingPicker
+        key={currentBlock.id}
+        block={currentBlock}
+        selectedBedId={selectedBedId}
+        onSelect={onSelect}
+      />
+    </div>
   );
 }
 
