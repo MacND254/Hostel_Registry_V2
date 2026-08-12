@@ -192,7 +192,7 @@ export const StudentPortal: React.FC<StudentPortalProps> = ({ student, onLogout 
   }
 
   return (
-    <main className="min-h-screen" style={{ background: INK, color: PAPER }}>
+    <main className="flex min-h-screen flex-col" style={{ background: INK, color: PAPER }}>
       <header className="sticky top-0 z-30 border-b px-4 py-3 backdrop-blur-md" style={{ borderColor: BRASS_DIM, background: 'rgba(28,43,57,0.96)' }}>
         <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-3">
@@ -208,7 +208,7 @@ export const StudentPortal: React.FC<StudentPortalProps> = ({ student, onLogout 
         </div>
       </header>
 
-      <div className="mx-auto grid max-w-6xl gap-5 px-4 py-6 lg:grid-cols-[230px_1fr]">
+      <div className="mx-auto grid w-full max-w-6xl flex-1 gap-5 px-4 py-6 lg:grid-cols-[230px_1fr]">
         <aside className="space-y-2">
           <ResidentNav active={tab} setActive={setTab} />
           <InfoCard title="Resident Record">
