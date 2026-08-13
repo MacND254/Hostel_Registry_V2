@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { useAuth } from '../context/AuthContext';
-import { api } from '../api/client';
+import { api, CaptchaPayload } from '../api/client';
+import { CaptchaField } from './CaptchaField';
 import { AlertCircle, Eye, EyeOff, KeyRound, Loader2, Lock, LogIn, Mail, ShieldCheck } from 'lucide-react';
 import { BrassButton, BRASS, BRASS_DIM, INK, LINE, PAPER, STAMP_RED } from './UI';
 
@@ -16,11 +17,13 @@ export const Login: React.FC = () => {
   const [submitting, setSubmitting] = useState(false);
   const [failedAttempts, setFailedAttempts] = useState(0);
   const [isLockedOut, setIsLockedOut] = useState(false);
+  const [captcha, setCaptcha] = useState<CaptchaPayload | null>(null);
+  const [captchaResetKey, setCaptchaResetKey] = useState(0);
 
   const trimmedEmail = email.trim();
   const emailError = trimmedEmail ? (EMAIL_PATTERN.test(trimmedEmail) ? null : 'Enter a valid admin email address.') : 'Admin email is required.';
-  const passwordError = password ? (password.length < 6 ? 'Password must be at least 6 characters.' : null) : 'Password is required.';
-  const canSubmit = !emailError && !passwordError && !isLockedOut;
+  const passwordError = password ? null : 'Password is required.';
+  const canSubmit = !emailError && !passwordError && !isLockedOut && Boolean(captcha);
 
   const fillDemoAdmin = () => {
     setEmail('admin@hostel.com');
@@ -41,12 +44,14 @@ export const Login: React.FC = () => {
 
     setSubmitting(true);
     try {
-      const data = await api.login(trimmedEmail, password);
+      const data = await api.login(trimmedEmail, password, captcha);
       setFailedAttempts(0);
       login(data.token, data.user);
     } catch (err: any) {
       const nextAttempts = failedAttempts + 1;
       setFailedAttempts(nextAttempts);
+      setCaptchaResetKey((key) => key + 1);
+      setCaptcha(null);
 
       if (err.message?.includes('locked') || err.message?.includes('Too many failed login attempts')) {
         setIsLockedOut(true);
@@ -180,9 +185,11 @@ export const Login: React.FC = () => {
               {touched.password && passwordError && <p className="mt-1 text-xs" style={{ color: STAMP_RED }}>{passwordError}</p>}
             </div>
 
+            <CaptchaField onChange={setCaptcha} resetKey={captchaResetKey} theme="dark" />
+
             <BrassButton
               type="submit"
-              disabled={submitting || isLockedOut}
+              disabled={submitting || isLockedOut || !captcha}
               className="w-full justify-center py-2.5"
             >
               {submitting ? (

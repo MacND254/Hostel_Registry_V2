@@ -8,6 +8,8 @@ import path from 'path';
 import { fileURLToPath } from 'url';
 import { pool, initDb, waitForDb } from './db.js';
 import { seedDatabase } from './seed.js';
+import { assertPassword, getPasswordRequirements } from './security/passwordPolicy.js';
+import { createCaptchaChallenge, getCaptchaConfig, verifyLoginCaptcha } from './security/captcha.js';
 
 const app = express();
 const PORT = process.env.PORT || 5000;
@@ -313,6 +315,22 @@ async function logAudit(reqOrUser, action, details) {
 // Auth Routes
 // --------------------------------------------------------------------------
 
+app.get('/api/auth/captcha-config', (req, res) => {
+  res.json(getCaptchaConfig());
+});
+
+app.get('/api/auth/captcha', (req, res) => {
+  const config = getCaptchaConfig();
+  if (config.provider !== 'challenge') {
+    return res.status(404).json({ error: 'Challenge CAPTCHA is not active. Configure Turnstile or use the login widget.' });
+  }
+  res.json(createCaptchaChallenge());
+});
+
+app.get('/api/auth/password-requirements', (req, res) => {
+  res.json(getPasswordRequirements());
+});
+
 app.post('/api/auth/login', async (req, res) => {
   try {
     let { email, password } = req.body;
@@ -321,6 +339,11 @@ app.post('/api/auth/login', async (req, res) => {
     }
 
     email = email.trim().toLowerCase();
+
+    const captchaResult = await verifyLoginCaptcha(req, getClientIp);
+    if (!captchaResult.ok) {
+      return res.status(400).json({ error: captchaResult.error, captchaRequired: true });
+    }
 
     // Basic email format validation
     const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -471,8 +494,14 @@ app.put('/api/auth/password', authenticateToken, async (req, res) => {
     if (!currentPassword || !newPassword) {
       return res.status(400).json({ error: 'Current password and new password are required' });
     }
-    if (newPassword.length < 6) {
-      return res.status(400).json({ error: 'New password must be at least 6 characters' });
+    if (newPassword === currentPassword) {
+      return res.status(400).json({ error: 'New password must be different from your current password' });
+    }
+
+    try {
+      assertPassword(newPassword, { label: 'New password' });
+    } catch (policyErr) {
+      return res.status(policyErr.statusCode || 400).json({ error: policyErr.message });
     }
 
     const adminRes = await pool.query('SELECT * FROM admins WHERE id = $1', [req.user.id]);
@@ -508,6 +537,28 @@ app.post('/api/student/auth/login', async (req, res) => {
     const password = String(req.body.password || '');
     if (!identifier || !password) {
       return res.status(400).json({ error: 'Roll number/email and password are required' });
+    }
+
+    const captchaResult = await verifyLoginCaptcha(req, getClientIp);
+    if (!captchaResult.ok) {
+      return res.status(400).json({ error: captchaResult.error, captchaRequired: true });
+    }
+
+    const clientIp = getClientIp(req);
+    const attemptsRes = await pool.query(
+      `SELECT COUNT(*) FROM login_logs
+       WHERE (ip_address = $1 OR email = $2)
+         AND status IN ('FAILED', 'LOCKED_OUT')
+         AND created_at >= NOW() - INTERVAL '15 minutes'`,
+      [clientIp, identifier]
+    );
+    const recentFailures = parseInt(attemptsRes.rows[0].count || '0', 10);
+    if (recentFailures >= 5) {
+      await logLogin(req, identifier, '', 'LOCKED_OUT', 'Rate limit exceeded: 5+ failed resident login attempts in 15 minutes');
+      return res.status(429).json({
+        error: 'Too many failed login attempts. Access is temporarily locked for 15 minutes for security.',
+        locked: true,
+      });
     }
 
     const accountRes = await pool.query(
@@ -862,6 +913,12 @@ app.post('/api/users', authenticateToken, async (req, res) => {
       return res.status(400).json({ error: 'Email, password, and name are required' });
     }
 
+    try {
+      assertPassword(password, { label: 'Password' });
+    } catch (policyErr) {
+      return res.status(policyErr.statusCode || 400).json({ error: policyErr.message });
+    }
+
     const existing = await pool.query('SELECT id FROM admins WHERE email = $1', [email]);
     if (existing.rows.length > 0) {
       return res.status(400).json({ error: 'User with this email already exists' });
@@ -891,6 +948,11 @@ app.put('/api/users/:id', authenticateToken, async (req, res) => {
     const params = [name, email, role || 'warden'];
 
     if (password && password.trim()) {
+      try {
+        assertPassword(password, { label: 'Password' });
+      } catch (policyErr) {
+        return res.status(policyErr.statusCode || 400).json({ error: policyErr.message });
+      }
       const hash = await bcrypt.hash(password, 10);
       params.push(hash);
       query += `, password_hash = $${params.length}`;

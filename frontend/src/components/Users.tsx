@@ -4,6 +4,8 @@ import { useAuth } from '../context/AuthContext';
 import { SectionTitle, Card, BrassButton, Empty, Modal, Field, INK, BRASS, BRASS_DIM, PAPER, LINE, STAMP_RED, fmtDate } from './UI';
 import { UserPlus, Pencil, Trash2, Shield, UserCheck, Check, ShieldAlert, Grid3x3 } from 'lucide-react';
 import { PermissionsMatrix } from './PermissionsMatrix';
+import { PasswordRequirements } from './PasswordRequirements';
+import { validatePassword } from '../utils/passwordPolicy';
 
 export const UsersModule: React.FC = () => {
   const { user: currentUser } = useAuth();
@@ -246,11 +248,19 @@ function UserModal({
   const [role, setRole] = useState(user?.role || 'warden');
   const [password, setPassword] = useState('');
 
-  const valid = name.trim() && email.trim() && (user ? true : password.length >= 6);
+  const passwordPolicy = password ? validatePassword(password, 'Password') : { valid: true, errors: [] as string[] };
+  const passwordOk = user
+    ? (!password || passwordPolicy.valid)
+    : Boolean(password.trim()) && passwordPolicy.valid;
+  const valid = name.trim() && email.trim() && passwordOk;
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     if (!valid) return;
+    if (password) {
+      const policy = validatePassword(password, 'Password');
+      if (!policy.valid) return;
+    }
     onSave({
       id: user?.id,
       name: name.trim(),
@@ -304,8 +314,9 @@ function UserModal({
             className="ledger-input w-full px-3 py-2 text-sm rounded-sm"
             value={password}
             onChange={(e) => setPassword(e.target.value)}
-            placeholder={user ? '••••••••' : 'At least 6 characters'}
+            placeholder={user ? '••••••••' : 'Strong password required'}
           />
+          {(password || !user) && <PasswordRequirements password={password} label="Password" />}
         </Field>
         <div className="flex justify-end gap-2 pt-2">
           <BrassButton variant="outline" type="button" onClick={onClose}>

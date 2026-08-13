@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
-import { api, Student, User } from '../api/client';
+import { api, CaptchaPayload, Student, User } from '../api/client';
+import { CaptchaField } from './CaptchaField';
 import { BRASS, BRASS_DIM, INK, LINE, PAPER, STAMP_RED } from './UI';
 import {
   Activity,
@@ -56,6 +57,10 @@ export const LandingPage: React.FC<LandingPageProps> = ({ onLoginSuccess, onStud
   const [residentError, setResidentError] = useState<string | null>(null);
   const [residentMessage, setResidentMessage] = useState<string | null>(null);
   const [residentSubmitting, setResidentSubmitting] = useState(false);
+  const [adminCaptcha, setAdminCaptcha] = useState<CaptchaPayload | null>(null);
+  const [residentCaptcha, setResidentCaptcha] = useState<CaptchaPayload | null>(null);
+  const [adminCaptchaResetKey, setAdminCaptchaResetKey] = useState(0);
+  const [residentCaptchaResetKey, setResidentCaptchaResetKey] = useState(0);
 
   const handleAdminSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -70,12 +75,18 @@ export const LandingPage: React.FC<LandingPageProps> = ({ onLoginSuccess, onStud
       setError('Enter your admin password.');
       return;
     }
+    if (!adminCaptcha) {
+      setError('Complete the security verification before signing in.');
+      return;
+    }
 
     setSubmitting(true);
     try {
-      const data = await api.login(trimmedEmail, password);
+      const data = await api.login(trimmedEmail, password, adminCaptcha);
       onLoginSuccess(data.token, data.user);
     } catch (err: any) {
+      setAdminCaptchaResetKey((key) => key + 1);
+      setAdminCaptcha(null);
       setError(err.message || 'Admin login failed. Please check your credentials.');
     } finally {
       setSubmitting(false);
@@ -96,16 +107,23 @@ export const LandingPage: React.FC<LandingPageProps> = ({ onLoginSuccess, onStud
       setResidentError('Enter your resident account password.');
       return;
     }
+    if (!residentCaptcha) {
+      setResidentError('Complete the security verification before signing in.');
+      return;
+    }
 
     setResidentSubmitting(true);
     try {
-      const data = await api.loginStudent(identifier, residentPassword);
+      const data = await api.loginStudent(identifier, residentPassword, residentCaptcha);
       localStorage.setItem('hostel_resident_token', data.token);
       setResidentOpen(false);
       setResidentIdentifier('');
       setResidentPassword('');
+      setResidentCaptcha(null);
       onStudentLoginSuccess(data.student);
     } catch (err: any) {
+      setResidentCaptchaResetKey((key) => key + 1);
+      setResidentCaptcha(null);
       setResidentError(err.message || 'Resident sign-in failed.');
     } finally {
       setResidentSubmitting(false);
@@ -256,7 +274,8 @@ export const LandingPage: React.FC<LandingPageProps> = ({ onLoginSuccess, onStud
             <form onSubmit={handleAdminSubmit} className="space-y-4" noValidate>
               <TextInput icon={Mail} label="Admin Email" type="email" value={email} onChange={setEmail} placeholder="admin@hostel.com" disabled={submitting} autoComplete="username" />
               <PasswordInput label="Password" value={password} onChange={setPassword} show={showPassword} onToggle={() => setShowPassword((v) => !v)} disabled={submitting} placeholder="Enter admin password" />
-              <button type="submit" disabled={submitting} className="inline-flex w-full items-center justify-center gap-2 rounded-sm px-4 py-3 text-sm font-bold disabled:opacity-60" style={{ background: BRASS, color: INK }}>
+              <CaptchaField onChange={setAdminCaptcha} resetKey={adminCaptchaResetKey} theme="light" />
+              <button type="submit" disabled={submitting || !adminCaptcha} className="inline-flex w-full items-center justify-center gap-2 rounded-sm px-4 py-3 text-sm font-bold disabled:opacity-60" style={{ background: BRASS, color: INK }}>
                 {submitting ? <Loader2 className="animate-spin" size={16} /> : <LogIn size={16} />} Enter Admin Portal
               </button>
             </form>
@@ -290,7 +309,8 @@ export const LandingPage: React.FC<LandingPageProps> = ({ onLoginSuccess, onStud
             <form onSubmit={handleResidentSubmit} className="space-y-4" noValidate>
               <TextInput icon={UserCheck} label="Roll Number or Email" value={residentIdentifier} onChange={setResidentIdentifier} placeholder="Enter resident roll number or email" disabled={residentSubmitting} autoComplete="username" />
               <PasswordInput label="Password" value={residentPassword} onChange={setResidentPassword} show={showResidentPassword} onToggle={() => setShowResidentPassword((v) => !v)} disabled={residentSubmitting} placeholder="Enter resident password" />
-              <button type="submit" disabled={residentSubmitting} className="inline-flex w-full items-center justify-center gap-2 rounded-sm px-4 py-3 text-sm font-bold disabled:opacity-60" style={{ background: BRASS, color: INK }}>
+              <CaptchaField onChange={setResidentCaptcha} resetKey={residentCaptchaResetKey} theme="light" />
+              <button type="submit" disabled={residentSubmitting || !residentCaptcha} className="inline-flex w-full items-center justify-center gap-2 rounded-sm px-4 py-3 text-sm font-bold disabled:opacity-60" style={{ background: BRASS, color: INK }}>
                 {residentSubmitting ? <Loader2 className="animate-spin" size={16} /> : <UserCheck size={16} />} Enter Resident Portal
               </button>
             </form>

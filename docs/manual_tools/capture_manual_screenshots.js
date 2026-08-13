@@ -7,21 +7,35 @@ const chromePath = 'C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe';
 const appUrl = 'http://localhost:3000';
 const apiUrl = 'http://localhost:5000/api';
 
+async function getCaptchaPayload() {
+  const challengeRes = await fetch(`${apiUrl}/auth/captcha`);
+  if (!challengeRes.ok) throw new Error(`Captcha challenge failed: ${challengeRes.status}`);
+  const challenge = await challengeRes.json();
+  const left = Number.parseInt(String(challenge.question).split('+')[0]?.trim(), 10);
+  const right = Number.parseInt(String(challenge.question).split('+')[1]?.trim(), 10);
+  return {
+    captchaToken: challenge.captchaToken,
+    captchaAnswer: String(left + right),
+  };
+}
+
 async function loginAdmin() {
+  const captcha = await getCaptchaPayload();
   const response = await fetch(`${apiUrl}/auth/login`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ email: 'admin@hostel.com', password: 'admin123' }),
+    body: JSON.stringify({ email: 'admin@hostel.com', password: 'admin123', ...captcha }),
   });
   if (!response.ok) throw new Error(`Admin login failed: ${response.status}`);
   return response.json();
 }
 
 async function loginResident() {
+  const captcha = await getCaptchaPayload();
   const response = await fetch(`${apiUrl}/student/auth/login`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ identifier: 'CS22B011', password: 'student123' }),
+    body: JSON.stringify({ identifier: 'CS22B011', password: 'student123', ...captcha }),
   });
   if (!response.ok) throw new Error(`Resident login failed: ${response.status}`);
   return response.json();

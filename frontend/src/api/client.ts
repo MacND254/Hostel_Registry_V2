@@ -324,12 +324,32 @@ export interface AdminDesktopDownloadInfo {
   updatedAt: string | null;
 }
 
+export interface CaptchaConfig {
+  provider: 'turnstile' | 'challenge';
+  siteKey: string | null;
+  required: boolean;
+}
+
+export interface CaptchaPayload {
+  captchaToken: string;
+  captchaAnswer?: string;
+}
+
+export interface PasswordRequirements {
+  minLength: number;
+  maxLength: number;
+  rules: string[];
+}
+
 export const api = {
   // Auth
-  login: async (email: string, password: string) => {
+  getCaptchaConfig: async () => request<CaptchaConfig>('/auth/captcha-config'),
+  getCaptchaChallenge: async () => request<{ captchaToken: string; question: string }>('/auth/captcha'),
+  getPasswordRequirements: async () => request<PasswordRequirements>('/auth/password-requirements'),
+  login: async (email: string, password: string, captcha?: CaptchaPayload | null) => {
     return request<{ token: string; user: User }>('/auth/login', {
       method: 'POST',
-      body: JSON.stringify({ email, password }),
+      body: JSON.stringify({ email, password, ...(captcha || {}) }),
     });
   },
 
@@ -360,10 +380,10 @@ export const api = {
   },
 
   // Resident Account Auth & Self-Service
-  loginStudent: async (identifier: string, password: string) =>
+  loginStudent: async (identifier: string, password: string, captcha?: CaptchaPayload | null) =>
     request<StudentLoginResponse>('/student/auth/login', {
       method: 'POST',
-      body: JSON.stringify({ identifier, password }),
+      body: JSON.stringify({ identifier, password, ...(captcha || {}) }),
     }),
   getStudentMe: async () =>
     studentRequest<{ student: Student; permissions: string[] }>('/student/me'),

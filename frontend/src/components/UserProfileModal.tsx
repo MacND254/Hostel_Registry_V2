@@ -1,6 +1,8 @@
 import React, { useState } from 'react';
 import { useAuth } from '../context/AuthContext';
 import { api } from '../api/client';
+import { validatePassword } from '../utils/passwordPolicy';
+import { PasswordRequirements } from './PasswordRequirements';
 import { Modal, Field, BrassButton, INK, BRASS, BRASS_DIM, PAPER, LINE, STAMP_RED, STAMP_GREEN } from './UI';
 import { User, KeyRound, Check, ShieldCheck, UserCheck } from 'lucide-react';
 
@@ -50,8 +52,10 @@ export const UserProfileModal: React.FC<UserProfileModalProps> = ({ onClose }) =
       setPasswordMsg({ type: 'error', text: 'New passwords do not match' });
       return;
     }
-    if (newPassword.length < 6) {
-      setPasswordMsg({ type: 'error', text: 'Password must be at least 6 characters long' });
+
+    const policy = validatePassword(newPassword, 'New password');
+    if (!policy.valid) {
+      setPasswordMsg({ type: 'error', text: policy.errors[0] });
       return;
     }
 
@@ -205,7 +209,7 @@ export const UserProfileModal: React.FC<UserProfileModalProps> = ({ onClose }) =
               className="ledger-input w-full px-3 py-2 text-sm rounded-sm"
               value={currentPassword}
               onChange={(e) => setCurrentPassword(e.target.value)}
-              placeholder="â€¢â€¢â€¢â€¢â€¢â€¢â€¢â€¢"
+              placeholder=""
             />
           </Field>
 
@@ -216,8 +220,9 @@ export const UserProfileModal: React.FC<UserProfileModalProps> = ({ onClose }) =
               className="ledger-input w-full px-3 py-2 text-sm rounded-sm"
               value={newPassword}
               onChange={(e) => setNewPassword(e.target.value)}
-              placeholder="At least 6 characters"
+              placeholder="Strong password required"
             />
+            <PasswordRequirements password={newPassword} label="New password" />
           </Field>
 
           <Field label="Confirm New Password">
